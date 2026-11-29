@@ -12,8 +12,11 @@ android {
         applicationId = "com.youtubeclone.app"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        // CI har build par APP_VERSION_CODE env set karta hai (GitHub run number se),
+        // isliye versionCode har baar badhta hai aur naya APK purane ke UPAR install ho jata
+        // hai — delete karke dobara install karne ki zaroorat nahi padti.
+        versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = System.getenv("APP_VERSION_NAME") ?: "1.0"
     }
 
     signingConfigs {

@@ -24,6 +24,11 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build release APK
+        env:
+          # Har run ka number badhta hai (1, 2, 3...), isliye versionCode hamesha
+          # purane se zyada rahega aur APK update ki tarah upar install hoga.
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: "1.${{ github.run_number }}"
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
