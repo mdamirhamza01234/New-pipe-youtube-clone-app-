@@ -80,6 +80,12 @@ object PlayerController {
     var loop by mutableStateOf(false)
         private set
 
+    /** Mini player ke patle progress bar ke liye — har 500ms refresh hota hai. */
+    var positionMs by mutableStateOf(0L)
+        private set
+    var durationMs by mutableStateOf(0L)
+        private set
+
     /** Chuna hua audio track id (null = original/default). */
     var audioTrack by mutableStateOf<String?>(null)
         private set
@@ -121,6 +127,15 @@ object PlayerController {
                         Toast.makeText(app, "Sponsor segment skip kiya", Toast.LENGTH_SHORT).show()
                     }
                 }
+            }
+        }
+
+        // Position/duration, mini player ke progress bar ke liye
+        scope.launch {
+            while (true) {
+                delay(500)
+                positionMs = exo.currentPosition.coerceAtLeast(0)
+                durationMs = exo.duration.coerceAtLeast(0)
             }
         }
     }

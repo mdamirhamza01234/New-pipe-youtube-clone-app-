@@ -292,6 +292,25 @@ fun WatchScreen(nav: Nav) {
                     modifier = Modifier.fillMaxSize(),
                 )
 
+                // YouTube jaisa patla laal progress — video ke bottom edge par hamesha dikhta hai,
+                // controller chhupa ho tab bhi (sirf jab controller khula ho tab chhupao, warna overlap hoga)
+                if (!controllerVisible && !inPip) {
+                    val dur = PlayerController.durationMs
+                    if (dur > 0) {
+                        Box(
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp)
+                                .background(Color.White.copy(alpha = 0.3f)),
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth(fraction = (PlayerController.positionMs.toFloat() / dur.toFloat()).coerceIn(0f, 1f))
+                                    .height(2.dp)
+                                    .background(YtRed),
+                            )
+                        }
+                    }
+                }
+
                 // YouTube jaisa "video niche karo" (minimize) arrow
                 if (!compact) {
                     IconButton(

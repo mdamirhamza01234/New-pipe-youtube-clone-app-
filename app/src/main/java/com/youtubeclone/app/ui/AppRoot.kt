@@ -177,19 +177,47 @@ private fun BottomBar(nav: Nav) {
     }
 }
 
-/** Video minimize karne par neeche dikhne wala mini player. */
+/** Video minimize karne par neeche dikhne wala mini player — YouTube jaisa, live video ke saath. */
 @Composable
 private fun MiniPlayer(modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     val info = PlayerController.info
+    Column(modifier.fillMaxWidth()) {
+        // Patla progress bar, mini player ke upar edge par
+        val pos = PlayerController.positionMs
+        val dur = PlayerController.durationMs
+        if (dur > 0) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.25f)),
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier
+                        .fillMaxWidth(fraction = (pos.toFloat() / dur.toFloat()).coerceIn(0f, 1f))
+                        .height(2.dp)
+                        .background(YtRed),
+                )
+            }
+        }
     Surface(
         onClick = { PlayerController.expanded = true },
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         color = cs.surfaceVariant,
         contentColor = cs.onBackground,
     ) {
         Row(Modifier.height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Thumb(info?.thumbnails?.bestUrl() ?: "", Modifier.width(100.dp).height(56.dp))
+            androidx.compose.ui.viewinterop.AndroidView(
+                factory = { c ->
+                    androidx.media3.ui.PlayerView(c).apply {
+                        player = PlayerController.exo
+                        useController = false
+                        resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        setShutterBackgroundColor(android.graphics.Color.BLACK)
+                    }
+                },
+                update = { it.player = PlayerController.exo },
+                onRelease = { it.player = null },
+                modifier = Modifier.width(100.dp).height(56.dp),
+            )
             Spacer(Modifier.width(10.dp))
             Text(
                 info?.name ?: "Loading…",
@@ -209,5 +237,6 @@ private fun MiniPlayer(modifier: Modifier = Modifier) {
             }
             IconButton(onClick = { PlayerController.close() }) { Icon(Icons.Filled.Close, "Close") }
         }
+    }
     }
 }
