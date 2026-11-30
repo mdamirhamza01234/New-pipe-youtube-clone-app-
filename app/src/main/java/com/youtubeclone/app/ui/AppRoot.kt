@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -22,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -81,6 +84,9 @@ fun AppRoot() {
         splash = false
     }
 
+    // App khulte hi chup-chaap GitHub par naya build check karo
+    LaunchedEffect(Unit) { com.youtubeclone.app.update.UpdateChecker.check() }
+
     Surface(Modifier.fillMaxSize(), color = cs.background, contentColor = cs.onBackground) {
         Box(Modifier.fillMaxSize()) {
             Scaffold(
@@ -115,6 +121,10 @@ fun AppRoot() {
 
             if (PlayerController.url != null && PlayerController.expanded) {
                 WatchScreen(nav)
+            }
+
+            if (!splash && com.youtubeclone.app.update.UpdateChecker.available && !PlayerController.expanded) {
+                UpdateBanner(Modifier.align(Alignment.TopCenter))
             }
 
             if (splash) {
@@ -174,6 +184,53 @@ private fun BottomBar(nav: Nav) {
             label = { Text("You", fontSize = 10.sp) },
             colors = colors,
         )
+    }
+}
+
+/** Naya build mila to upar dikhta hai — ek tap mein download + install prompt. */
+@Composable
+private fun UpdateBanner(modifier: Modifier = Modifier) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val u = com.youtubeclone.app.update.UpdateChecker
+    androidx.compose.material3.Surface(
+        modifier = modifier.fillMaxWidth().statusBarsPadding().padding(10.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        color = YtRed,
+        contentColor = Color.White,
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Naya version (${u.newVersionName}) available hai",
+                    modifier = Modifier.weight(1f),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                if (u.downloading) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp,
+                    )
+                } else {
+                    androidx.compose.material3.TextButton(onClick = { scope.launch { u.downloadAndInstall(ctx) } }) {
+                        Text("Update", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            if (u.downloading) {
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { u.progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color.White,
+                    trackColor = Color.White.copy(alpha = 0.3f),
+                )
+            }
+            u.error?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(it, fontSize = 11.sp, color = Color.White.copy(alpha = 0.85f))
+            }
+        }
     }
 }
 

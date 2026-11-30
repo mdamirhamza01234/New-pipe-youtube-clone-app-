@@ -45,6 +45,8 @@ jobs:
         with:
           tag_name: latest
           name: YouTube Clone (latest build)
-          body: Har push par naya APK. Download karo aur install karo.
+          body: |
+            Har push par naya APK. Download karo aur install karo.
+            versionCode: ${{ github.run_number }}
           files: YouTube-Clone.apk
           make_latest: true
