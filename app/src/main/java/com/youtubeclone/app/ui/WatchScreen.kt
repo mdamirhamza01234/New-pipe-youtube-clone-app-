@@ -347,8 +347,8 @@ fun WatchScreen(nav: Nav) {
                 if (!inPip && info != null && controllerVisible) {
                     var settings by remember { mutableStateOf<String?>(null) }
                     Row(
-                        // Fullscreen mein settings neeche (fullscreen button ke upar), normal mein upar right
-                        if (compact) Modifier.align(Alignment.BottomEnd).padding(bottom = 52.dp, end = 8.dp)
+                        // Autoplay / CC / settings: fullscreen mein bhi upar right corner mein
+                        if (compact) Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp)
                         else Modifier.align(Alignment.TopEnd),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
