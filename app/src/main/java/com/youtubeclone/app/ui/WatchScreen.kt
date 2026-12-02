@@ -310,7 +310,7 @@ fun WatchScreen(nav: Nav) {
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
-                            .padding(bottom = 26.dp),
+                            .padding(bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
