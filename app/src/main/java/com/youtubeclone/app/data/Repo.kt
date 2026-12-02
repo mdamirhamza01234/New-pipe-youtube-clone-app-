@@ -30,6 +30,7 @@ object Repo {
         duration = duration,
         views = viewCount,
         uploaded = textualUploadDate ?: "",
+        shortFormContent = isShortFormContent,
     )
 
     private fun toEntries(items: List<InfoItem>): List<Entry> = items.mapNotNull {

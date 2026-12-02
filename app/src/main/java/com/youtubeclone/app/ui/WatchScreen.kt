@@ -219,6 +219,25 @@ fun WatchScreen(nav: Nav) {
                                 setUnplayedColor(0x44FFFFFF.toInt())
                             }
 
+                            // User chahta hai: timer + settings + fullscreen wali row ab
+                            // seekbar ke NEECHE ki jagah UPAR dikhe. Media3 ka default
+                            // layout hamesha seekbar (exo_progress) upar aur time/icons
+                            // wali row (exo_bottom_bar) uske neeche rakhta hai — dono ko
+                            // translationY se ek dusre ki jagah swap kar rahe hain.
+                            val progressBarView = findViewById<android.view.View>(androidx.media3.ui.R.id.exo_progress)
+                            val bottomBarView = findViewById<android.view.View>(androidx.media3.ui.R.id.exo_bottom_bar)
+                            fun swapSeekbarAndBottomBar() {
+                                val pH = progressBarView?.height ?: 0
+                                val bH = bottomBarView?.height ?: 0
+                                if (pH > 0 && bH > 0) {
+                                    progressBarView?.translationY = bH.toFloat()
+                                    bottomBarView?.translationY = -pH.toFloat()
+                                }
+                            }
+                            progressBarView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> swapSeekbarAndBottomBar() }
+                            bottomBarView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> swapSeekbarAndBottomBar() }
+                            post { swapSeekbarAndBottomBar() }
+
                             // YouTube jaise gestures: double-tap seek, left swipe = brightness, right swipe = volume
                             val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                             var volF = 0f

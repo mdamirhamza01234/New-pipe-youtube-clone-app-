@@ -13,6 +13,9 @@ data class VideoItem(
     val duration: Long = 0,
     val views: Long = -1,
     val uploaded: String = "",
+    // YouTube Shorts ka duration badge nahi hota, isliye extractor aksar duration = -1 deta hai.
+    // Ye flag batata hai ki NewPipeExtractor ne ise Shorts/short-form content pehchana hai.
+    val shortFormContent: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("url", url)
@@ -24,6 +27,7 @@ data class VideoItem(
         .put("duration", duration)
         .put("views", views)
         .put("uploaded", uploaded)
+        .put("shortFormContent", shortFormContent)
 
     companion object {
         fun fromJson(o: JSONObject) = VideoItem(
@@ -36,6 +40,7 @@ data class VideoItem(
             duration = o.optLong("duration"),
             views = o.optLong("views", -1),
             uploaded = o.optString("uploaded"),
+            shortFormContent = o.optBoolean("shortFormContent", false),
         )
     }
 }

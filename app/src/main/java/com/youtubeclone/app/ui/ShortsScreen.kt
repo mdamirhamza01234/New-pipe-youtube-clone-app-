@@ -123,7 +123,13 @@ object ShortsState {
                 next = r.next
                 if (r.next == null) query = null // agli baar naya topic
                 val fresh = r.items.filterIsInstance<Entry.Video>().map { it.v }
-                    .filter { v -> v.duration in 1L..61L && items.none { it.url == v.url } }
+                    .filter { v ->
+                        // Asli YouTube Shorts ka duration badge nahi hota, isliye extractor
+                        // duration = -1 (unknown) deta hai. shortFormContent flag ko bhi
+                        // accept karo, sirf duration <=61s par bharosa mat karo.
+                        (v.shortFormContent || v.duration in 1L..61L) &&
+                            items.none { it.url == v.url }
+                    }
                 items.addAll(fresh)
                 added += fresh.size
             }
