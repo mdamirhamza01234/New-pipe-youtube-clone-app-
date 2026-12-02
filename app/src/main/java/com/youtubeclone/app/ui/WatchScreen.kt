@@ -219,19 +219,25 @@ fun WatchScreen(nav: Nav) {
                                 setUnplayedColor(0x44FFFFFF.toInt())
                             }
 
-                            // User chahta hai: timer + settings + fullscreen wali row ab
-                            // seekbar ke NEECHE ki jagah UPAR dikhe. Media3 ka default
-                            // layout hamesha seekbar (exo_progress) upar aur time/icons
-                            // wali row (exo_bottom_bar) uske neeche rakhta hai — dono ko
-                            // translationY se ek dusre ki jagah swap kar rahe hain.
+                            // Settings (gear) wala native button hata diya — uska kaam
+                            // upar wala compose gear icon pehle se karta hai, do-do settings
+                            // icon dikhane ki zaroorat nahi
+                            findViewById<android.view.View>(androidx.media3.ui.R.id.exo_settings)?.visibility =
+                                android.view.View.GONE
+
+                            // Timer + fullscreen wali row ab seekbar ke UPAR dikhe (pehle
+                            // neeche thi). Dono views ke original "top" position ke farak se
+                            // exact swap karte hain (height-based guess se blank gap ban raha
+                            // tha), isliye koi khaali jagah nahi bachti.
                             val progressBarView = findViewById<android.view.View>(androidx.media3.ui.R.id.exo_progress)
                             val bottomBarView = findViewById<android.view.View>(androidx.media3.ui.R.id.exo_bottom_bar)
                             fun swapSeekbarAndBottomBar() {
-                                val pH = progressBarView?.height ?: 0
-                                val bH = bottomBarView?.height ?: 0
-                                if (pH > 0 && bH > 0) {
-                                    progressBarView?.translationY = bH.toFloat()
-                                    bottomBarView?.translationY = -pH.toFloat()
+                                val p = progressBarView
+                                val b = bottomBarView
+                                if (p != null && b != null && p.height > 0 && b.height > 0) {
+                                    val delta = (b.top - p.top).toFloat()
+                                    p.translationY = delta
+                                    b.translationY = -delta
                                 }
                             }
                             progressBarView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> swapSeekbarAndBottomBar() }
