@@ -196,6 +196,18 @@ fun WatchScreen(nav: Nav) {
                                 setScrubberColor(0xFFFF0000.toInt())
                                 setBufferedColor(0x88FFFFFF.toInt())
                                 setUnplayedColor(0x44FFFFFF.toInt())
+                                // Seekbar ko time + fullscreen row ke NEECHE, video ke bilkul
+                                // neeche edge par rakho (native layout ise upar rakhta hai)
+                                val d = resources.displayMetrics.density
+                                addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                                    val parent = v.parent as? android.view.View
+                                    if (parent != null && parent.height > 0 && v.height > 0) {
+                                        val targetCenter = parent.height - 8 * d
+                                        val currentCenter = v.top + v.height / 2f
+                                        val t = targetCenter - currentCenter
+                                        if (kotlin.math.abs(v.translationY - t) > 0.5f) v.translationY = t
+                                    }
+                                }
                             }
 
                             // Native time/settings/fullscreen wali poori row (exo_bottom_bar)
