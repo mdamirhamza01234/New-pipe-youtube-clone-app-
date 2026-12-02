@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Subscriptions
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -161,6 +162,22 @@ fun LibraryScreen(nav: Nav) {
         item { Section("History", Store.history) { nav.push(Screen.VideoList(ListKind.HISTORY)) } }
         item { Section("Watch later", Store.watchLater) { nav.push(Screen.VideoList(ListKind.WATCH_LATER)) } }
         item { Section("Liked videos", Store.liked) { nav.push(Screen.VideoList(ListKind.LIKED)) } }
+        if (Store.playlists.isNotEmpty()) {
+            item {
+                Text("Playlists", Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            }
+            items(Store.playlists.toList()) { pl ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { nav.push(Screen.Playlist(pl.name)) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.VideoLibrary, null)
+                    Spacer(Modifier.width(16.dp))
+                    Text(pl.name, Modifier.weight(1f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${pl.videos.size}", color = cs.onSurfaceVariant, fontSize = 13.sp)
+                }
+            }
+        }
 
         item {
             Column(Modifier.padding(top = 12.dp)) {
@@ -277,6 +294,41 @@ fun VideoListScreen(kind: ListKind, nav: Nav) {
                                     ListKind.LIKED -> Store.toggleLike(v)
                                 }
                             }) { Icon(Icons.Outlined.Close, "Remove") }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ Playlist screen
+
+@Composable
+fun PlaylistScreen(name: String, nav: Nav) {
+    val pl = Store.playlists.firstOrNull { it.name == name }
+    Column(Modifier.fillMaxSize()) {
+        SubTopBar(
+            name,
+            onBack = { nav.pop() },
+            actions = {
+                if (pl != null) {
+                    IconButton(onClick = { Store.deletePlaylist(pl); nav.pop() }) { Icon(Icons.Outlined.Delete, "Playlist delete karo") }
+                }
+            },
+        )
+        if (pl == null || pl.videos.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Is playlist mein abhi koi video nahi hai", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(pl.videos.toList()) { v ->
+                    VideoRow(
+                        v,
+                        onClick = { PlayerController.open(v.url) },
+                        trailing = {
+                            IconButton(onClick = { Store.togglePlaylistVideo(pl, v) }) { Icon(Icons.Outlined.Close, "Remove") }
                         },
                     )
                 }

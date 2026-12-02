@@ -50,6 +50,8 @@ import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.WatchLater
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -451,6 +453,7 @@ private fun Details(info: StreamInfo, nav: Nav, modifier: Modifier) {
 
     var descOpen by remember(info) { mutableStateOf(false) }
     var showDownload by remember(info) { mutableStateOf(false) }
+    var showSave by remember(info) { mutableStateOf(false) }
     var qualityMenu by remember(info) { mutableStateOf(false) }
     var commentsOpen by remember(info) { mutableStateOf(false) }
     var speedMenu by remember { mutableStateOf(false) }
@@ -504,6 +507,7 @@ private fun Details(info: StreamInfo, nav: Nav, modifier: Modifier) {
     val qualities = remember(info) { Playback.qualities(info) }
     val liked = Store.liked.any { it.url == me.url }
     val saved = Store.watchLater.any { it.url == me.url }
+    val inPlaylist = Store.inAnyPlaylist(me.url)
     val subscribed = Store.isSubscribed(info.uploaderUrl ?: "")
 
     LaunchedEffect(info) {
@@ -593,8 +597,13 @@ private fun Details(info: StreamInfo, nav: Nav, modifier: Modifier) {
                 Pill(Icons.Outlined.Share, "Share") { shareUrl(ctx, info.url) }
                 Pill(Icons.Outlined.Download, "Download") { showDownload = true }
                 Pill(
+                    if (inPlaylist) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    "Save to playlist",
+                    active = inPlaylist,
+                ) { showSave = true }
+                Pill(
                     if (saved) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,
-                    "Save",
+                    "Watch later",
                     active = saved,
                 ) { Store.toggleWatchLater(me) }
                 val curSpeed = PlayerController.speed
@@ -710,5 +719,6 @@ private fun Details(info: StreamInfo, nav: Nav, modifier: Modifier) {
     }
 
     if (showDownload) DownloadDialog(info) { showDownload = false }
+    if (showSave) SaveToPlaylistDialog(me) { showSave = false }
     if (speedMenu) SpeedDialog { speedMenu = false }
 }

@@ -7,6 +7,12 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONArray
+import org.json.JSONObject
+
+/** User ki banayi hui playlist (phone mein hi save hoti hai). */
+class Playlist(val name: String, vids: List<VideoItem> = emptyList()) {
+    val videos = mutableStateListOf<VideoItem>().apply { addAll(vids) }
+}
 
 /** Local storage: history, watch later, likes, subscriptions, settings. Sab phone mein hi rehta hai. */
 object Store {
@@ -16,6 +22,7 @@ object Store {
     val watchLater = mutableStateListOf<VideoItem>()
     val liked = mutableStateListOf<VideoItem>()
     val subs = mutableStateListOf<ChannelItem>()
+    val playlists = mutableStateListOf<Playlist>()
 
     var backgroundPlay by mutableStateOf(true)
         private set
@@ -32,6 +39,7 @@ object Store {
         watchLater.addAll(loadVideos("watch_later"))
         liked.addAll(loadVideos("liked"))
         subs.addAll(loadChannels())
+        playlists.addAll(loadPlaylists())
         backgroundPlay = sp.getBoolean("bg", true)
         pip = sp.getBoolean("pip", true)
         sponsorBlock = sp.getBoolean("sponsor", true)
@@ -64,6 +72,50 @@ object Store {
     private fun toggle(list: MutableList<VideoItem>, key: String, v: VideoItem) {
         if (!list.removeAll { it.url == v.url }) list.add(0, v)
         saveVideos(key, list)
+    }
+
+    // ---------- playlists ----------
+    fun createPlaylist(name: String): Playlist? {
+        val n = name.trim()
+        if (n.isEmpty()) return null
+        playlists.firstOrNull { it.name.equals(n, ignoreCase = true) }?.let { return it }
+        val p = Playlist(n)
+        playlists.add(0, p)
+        savePlaylists()
+        return p
+    }
+
+    fun deletePlaylist(p: Playlist) { playlists.remove(p); savePlaylists() }
+
+    fun inPlaylist(p: Playlist, url: String) = p.videos.any { it.url == url }
+
+    fun inAnyPlaylist(url: String) = playlists.any { pl -> pl.videos.any { it.url == url } }
+
+    /** Video playlist mein hai to nikalo, nahi hai to jodo. */
+    fun togglePlaylistVideo(p: Playlist, v: VideoItem) {
+        if (!p.videos.removeAll { it.url == v.url }) p.videos.add(0, v)
+        savePlaylists()
+    }
+
+    private fun savePlaylists() {
+        val arr = JSONArray()
+        playlists.forEach { pl ->
+            val vs = JSONArray()
+            pl.videos.forEach { vs.put(it.toJson()) }
+            arr.put(JSONObject().put("name", pl.name).put("videos", vs))
+        }
+        sp.edit().putString("playlists", arr.toString()).apply()
+    }
+
+    private fun loadPlaylists(): List<Playlist> = try {
+        val arr = JSONArray(sp.getString("playlists", "[]"))
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            val vs = o.getJSONArray("videos")
+            Playlist(o.getString("name"), (0 until vs.length()).map { VideoItem.fromJson(vs.getJSONObject(it)) })
+        }
+    } catch (e: Exception) {
+        emptyList()
     }
 
     // ---------- subscriptions ----------
