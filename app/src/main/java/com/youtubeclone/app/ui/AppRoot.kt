@@ -250,7 +250,7 @@ private fun MiniPlayer(modifier: Modifier = Modifier) {
                     Modifier
                         .fillMaxWidth(fraction = (pos.toFloat() / dur.toFloat()).coerceIn(0f, 1f))
                         .height(2.dp)
-                        .background(YtRed),
+                        .background(Color(0xFF00C853)),
                 )
             }
         }

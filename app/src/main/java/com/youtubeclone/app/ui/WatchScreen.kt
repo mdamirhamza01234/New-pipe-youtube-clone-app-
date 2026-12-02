@@ -192,20 +192,33 @@ fun WatchScreen(nav: Nav) {
                             })
                             // YouTube jaisa laal seekbar
                             findViewById<androidx.media3.ui.DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)?.apply {
-                                setPlayedColor(0xFFFF0000.toInt())
-                                setScrubberColor(0xFFFF0000.toInt())
+                                setPlayedColor(0xFF00C853.toInt())
+                                setScrubberColor(0xFF00C853.toInt())
                                 setBufferedColor(0x88FFFFFF.toInt())
                                 setUnplayedColor(0x44FFFFFF.toInt())
                                 // Seekbar ko time + fullscreen row ke NEECHE, video ke bilkul
-                                // neeche edge par rakho (native layout ise upar rakhta hai)
+                                // neeche edge par rakho (native layout ise upar rakhta hai).
+                                // translationY ki jagah margin badalte hain, kyunki Media3 ka
+                                // show/hide animation translationY ko reset kar deta hai.
                                 val d = resources.displayMetrics.density
+                                var attempts = 0 // margin se jagah na badle to infinite loop na bane
+                                var lastParentH = -1
                                 addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                                     val parent = v.parent as? android.view.View
-                                    if (parent != null && parent.height > 0 && v.height > 0) {
+                                    val lp = v.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+                                    if (parent != null && parent.height != lastParentH) {
+                                        lastParentH = parent.height // size badla (fullscreen etc.) to dobara try
+                                        attempts = 0
+                                    }
+                                    if (attempts < 6 && parent != null && lp != null && parent.height > 0 && v.height > 0) {
+                                        attempts++
                                         val targetCenter = parent.height - 8 * d
                                         val currentCenter = v.top + v.height / 2f
-                                        val t = targetCenter - currentCenter
-                                        if (kotlin.math.abs(v.translationY - t) > 0.5f) v.translationY = t
+                                        val delta = targetCenter - currentCenter
+                                        if (kotlin.math.abs(delta) > 1.5f) {
+                                            lp.bottomMargin = (lp.bottomMargin - delta).toInt()
+                                            v.layoutParams = lp
+                                        }
                                     }
                                 }
                             }
@@ -305,7 +318,7 @@ fun WatchScreen(nav: Nav) {
                                 Modifier
                                     .fillMaxWidth(fraction = (PlayerController.positionMs.toFloat() / dur.toFloat()).coerceIn(0f, 1f))
                                     .height(2.dp)
-                                    .background(YtRed),
+                                    .background(Color(0xFF00C853)),
                             )
                         }
                     }
