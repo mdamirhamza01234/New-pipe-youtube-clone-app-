@@ -201,25 +201,26 @@ fun WatchScreen(nav: Nav) {
                                 // translationY ki jagah margin badalte hain, kyunki Media3 ka
                                 // show/hide animation translationY ko reset kar deta hai.
                                 val d = resources.displayMetrics.density
-                                var attempts = 0 // margin se jagah na badle to infinite loop na bane
-                                var lastParentH = -1
-                                addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                                var tries = 0 // margin se jagah na badle to infinite loop na bane
+                                // Layout listener pehli baar kabhi chhoot jata tha (controller abhi
+                                // dikha nahi hota), isliye har draw se pehle check karte hain.
+                                viewTreeObserver.addOnPreDrawListener {
+                                    val v = this
                                     val parent = v.parent as? android.view.View
                                     val lp = v.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-                                    if (parent != null && parent.height != lastParentH) {
-                                        lastParentH = parent.height // size badla (fullscreen etc.) to dobara try
-                                        attempts = 0
-                                    }
-                                    if (attempts < 6 && parent != null && lp != null && parent.height > 0 && v.height > 0) {
-                                        attempts++
-                                        val targetCenter = parent.height - 8 * d
-                                        val currentCenter = v.top + v.height / 2f
-                                        val delta = targetCenter - currentCenter
+                                    var ok = true
+                                    if (parent != null && lp != null && parent.height > 0 && v.height > 0) {
+                                        val delta = (parent.height - 8 * d) - (v.top + v.height / 2f)
                                         if (kotlin.math.abs(delta) > 1.5f) {
-                                            lp.bottomMargin = (lp.bottomMargin - delta).toInt()
-                                            v.layoutParams = lp
-                                        }
+                                            if (tries < 12) {
+                                                tries++
+                                                lp.bottomMargin = (lp.bottomMargin - delta).toInt()
+                                                v.layoutParams = lp
+                                                ok = false // is frame ko skip karo, naye layout ke baad draw hoga
+                                            }
+                                        } else tries = 0
                                     }
+                                    ok
                                 }
                             }
 
