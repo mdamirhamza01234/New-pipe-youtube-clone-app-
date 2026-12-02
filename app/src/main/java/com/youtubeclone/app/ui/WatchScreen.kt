@@ -315,8 +315,8 @@ fun WatchScreen(nav: Nav) {
                     ) {
                         Text(
                             if (durS > 0) {
-                                if (remainingTime) "-" + formatDuration((durS - posS).coerceAtLeast(0))
-                                else "${formatDuration(posS)} · ${formatDuration(durS)}"
+                                if (remainingTime) "-${formatDuration((durS - posS).coerceAtLeast(0))} / ${formatDuration(durS)}"
+                                else "${formatDuration(posS)} / ${formatDuration(durS)}"
                             } else "",
                             color = Color.White,
                             fontSize = 13.sp,
