@@ -36,6 +36,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.Download
@@ -188,29 +190,6 @@ fun WatchScreen(nav: Nav) {
                             setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
                                 controllerVisible = v == android.view.View.VISIBLE
                             })
-                            // Timer par tap: poora time <-> bacha hua time (-3:36)
-                            val posV = findViewById<android.widget.TextView>(androidx.media3.ui.R.id.exo_position)
-                            val durV = findViewById<android.widget.TextView>(androidx.media3.ui.R.id.exo_duration)
-                            var remaining = false
-                            fun refresh() {
-                                val p = PlayerController.exo
-                                val d = p.duration
-                                if (durV != null && d > 0) {
-                                    durV.text = if (remaining) "-" + formatDuration(((d - p.currentPosition).coerceAtLeast(0)) / 1000)
-                                    else formatDuration(d / 1000)
-                                }
-                            }
-                            val toggle = android.view.View.OnClickListener { remaining = !remaining; refresh() }
-                            durV?.setOnClickListener(toggle)
-                            posV?.setOnClickListener(toggle)
-                            val ticker = object : Runnable {
-                                override fun run() {
-                                    if (!isAttachedToWindow) return
-                                    if (remaining) refresh()
-                                    postDelayed(this, 500)
-                                }
-                            }
-                            post(ticker)
                             // YouTube jaisa laal seekbar
                             findViewById<androidx.media3.ui.DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)?.apply {
                                 setPlayedColor(0xFFFF0000.toInt())
@@ -219,30 +198,14 @@ fun WatchScreen(nav: Nav) {
                                 setUnplayedColor(0x44FFFFFF.toInt())
                             }
 
-                            // Settings (gear) wala native button hata diya — uska kaam
-                            // upar wala compose gear icon pehle se karta hai, do-do settings
-                            // icon dikhane ki zaroorat nahi
-                            findViewById<android.view.View>(androidx.media3.ui.R.id.exo_settings)?.visibility =
+                            // Native time/settings/fullscreen wali poori row (exo_bottom_bar)
+                            // poori tarah hata di — isme ek scrim/background bhi tha jo
+                            // translationY se move nahi hota tha aur ek khaali kaali patti
+                            // dikhti thi. Ab time + fullscreen compose mein, seekbar ke UPAR,
+                            // alag se banaye hain (neeche dekho), settings ka kaam upar wala
+                            // compose gear icon pehle se karta hai.
+                            findViewById<android.view.View>(androidx.media3.ui.R.id.exo_bottom_bar)?.visibility =
                                 android.view.View.GONE
-
-                            // Timer + fullscreen wali row ab seekbar ke UPAR dikhe (pehle
-                            // neeche thi). Dono views ke original "top" position ke farak se
-                            // exact swap karte hain (height-based guess se blank gap ban raha
-                            // tha), isliye koi khaali jagah nahi bachti.
-                            val progressBarView = findViewById<android.view.View>(androidx.media3.ui.R.id.exo_progress)
-                            val bottomBarView = findViewById<android.view.View>(androidx.media3.ui.R.id.exo_bottom_bar)
-                            fun swapSeekbarAndBottomBar() {
-                                val p = progressBarView
-                                val b = bottomBarView
-                                if (p != null && b != null && p.height > 0 && b.height > 0) {
-                                    val delta = (b.top - p.top).toFloat()
-                                    p.translationY = delta
-                                    b.translationY = -delta
-                                }
-                            }
-                            progressBarView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> swapSeekbarAndBottomBar() }
-                            bottomBarView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> swapSeekbarAndBottomBar() }
-                            post { swapSeekbarAndBottomBar() }
 
                             // YouTube jaise gestures: double-tap seek, left swipe = brightness, right swipe = volume
                             val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -331,6 +294,40 @@ fun WatchScreen(nav: Nav) {
                                     .fillMaxWidth(fraction = (PlayerController.positionMs.toFloat() / dur.toFloat()).coerceIn(0f, 1f))
                                     .height(2.dp)
                                     .background(YtRed),
+                            )
+                        }
+                    }
+                }
+
+                // Time + fullscreen row — seekbar ke UPAR, native row ki jagah (jisme
+                // black-patti wala bug tha). Controller khula ho tabhi dikhta hai.
+                if (!inPip && info != null && controllerVisible) {
+                    var remainingTime by remember { mutableStateOf(false) }
+                    val posS = PlayerController.positionMs / 1000
+                    val durS = PlayerController.durationMs / 1000
+                    Row(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 26.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            if (durS > 0) {
+                                if (remainingTime) "-" + formatDuration((durS - posS).coerceAtLeast(0))
+                                else "${formatDuration(posS)} · ${formatDuration(durS)}"
+                            } else "",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            modifier = Modifier.clickable { remainingTime = !remainingTime },
+                        )
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { UiFlags.fullscreen = !UiFlags.fullscreen }) {
+                            Icon(
+                                if (compact) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                                "Fullscreen",
+                                tint = Color.White,
                             )
                         }
                     }
