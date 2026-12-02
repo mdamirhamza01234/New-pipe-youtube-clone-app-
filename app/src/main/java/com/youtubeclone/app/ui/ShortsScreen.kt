@@ -106,7 +106,7 @@ object ShortsState {
         try {
             var added = 0
             var guard = 0
-            while (added < 8 && guard < 6) {
+            while (added < 8 && guard < 10) {
                 guard++
                 val r = withContext(Dispatchers.IO) {
                     val p = next
@@ -127,7 +127,7 @@ object ShortsState {
                         // Asli YouTube Shorts ka duration badge nahi hota, isliye extractor
                         // duration = -1 (unknown) deta hai. shortFormContent flag ko bhi
                         // accept karo, sirf duration <=61s par bharosa mat karo.
-                        (v.shortFormContent || v.duration in 1L..61L) &&
+                        (v.shortFormContent || v.url.contains("/shorts/") || v.duration in 1L..180L) &&
                             items.none { it.url == v.url }
                     }
                 items.addAll(fresh)
