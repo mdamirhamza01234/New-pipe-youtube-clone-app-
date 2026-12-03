@@ -93,6 +93,18 @@ object PlayerController {
     private var nextAlertMs = com.youtubeclone.app.data.FocusGuard.ALERT_EVERY_MS
     private var offTopicFor: String? = null
 
+    /** Dusra video abhi band hai (4 ghante / din ki limit) to message. */
+    var focusBlock by mutableStateOf<String?>(null)
+        private set
+    private var blockDismissedFor: String? = null
+
+    fun dismissFocusBlock() {
+        focusBlock = null
+        blockDismissedFor = info?.url
+        exo.pause()
+        expanded = false
+    }
+
     fun dismissFocusAlert() {
         focusAlert = false
         nextAlertMs += com.youtubeclone.app.data.FocusGuard.ALERT_EVERY_MS
@@ -102,18 +114,30 @@ object PlayerController {
         val i = info ?: return
         if (offTopicFor != i.url) {
             offTopicFor = i.url
+            blockDismissedFor = null
+            focusBlock = null
             offTopicMs = 0L
             nextAlertMs = com.youtubeclone.app.data.FocusGuard.ALERT_EVERY_MS
             focusAlert = false
         }
-        if (!exo.isPlaying) return
         val ok = try {
             com.youtubeclone.app.data.FocusGuard.relevant(i.name, i.uploaderName, i.category, i.tags.joinToString(" "))
         } catch (e: Throwable) { true }
-        if (ok) return
+        if (ok) { focusBlock = null; return }
+        // Alert ke baad 4 ghante / din mein 4 baar ke baad dusra video band
+        if (!focusAlert) {
+            val msg = com.youtubeclone.app.data.FocusGuard.blockMessage(app)
+            if (msg != null) {
+                if (exo.isPlaying) { exo.pause(); blockDismissedFor = null }
+                if (blockDismissedFor != i.url && focusBlock == null) focusBlock = msg
+                return
+            }
+        }
+        if (!exo.isPlaying) return
         offTopicMs += 500
         if (offTopicMs >= nextAlertMs && !focusAlert) {
             focusAlert = true
+            com.youtubeclone.app.data.FocusGuard.recordAlert(app)
             exo.pause()
         }
     }

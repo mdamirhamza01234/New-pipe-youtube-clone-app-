@@ -20,6 +20,23 @@ import com.youtubeclone.app.player.PlayerController
 /** Padhai ke bahar ka video 15 minute chal gaya: laal chetavani. */
 @Composable
 fun FocusAlert() {
+    PlayerController.focusBlock?.let { msg ->
+        AlertDialog(
+            onDismissRequest = {},
+            containerColor = Color(0xFFB71C1C),
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            title = { Text("🚫 Ye video abhi band hai", fontWeight = FontWeight.Bold, fontSize = 20.sp) },
+            text = { Text(msg, fontSize = 15.sp) },
+            confirmButton = {
+                Button(
+                    onClick = { PlayerController.dismissFocusBlock() },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFFB71C1C)),
+                ) { Text("Theek hai") }
+            },
+        )
+        return
+    }
     if (!PlayerController.focusAlert) return
     AlertDialog(
         onDismissRequest = {},
@@ -35,7 +52,7 @@ fun FocusAlert() {
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Apna time waste kar diya — MBBS se utne hi door ja rahe ho. Yaad rakho tumhara goal kya hai.",
+                    "Apna time waste kar diya — MBBS se utne hi door ja rahe ho. Ab 4 ghante tak aise video band rahenge.",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -50,12 +67,6 @@ fun FocusAlert() {
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFFB71C1C)),
             ) { Text("Padhai par wapas") }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                PlayerController.dismissFocusAlert()
-                PlayerController.exo.play()
-            }) { Text("Aur dekhunga", color = Color.White) }
         },
     )
 }
