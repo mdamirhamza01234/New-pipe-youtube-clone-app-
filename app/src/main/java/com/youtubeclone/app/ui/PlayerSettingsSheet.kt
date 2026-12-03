@@ -113,7 +113,7 @@ fun PlayerSettingsSheet(info: StreamInfo, initialPage: String = "main", onDismis
             }
         }
     }
-    if (speedDlg) SpeedDialog { speedDlg = false }
+    if (speedDlg) SpeedDialog { speedDlg = false; onDismiss() }
     if (stats) StatsDialog(info) { stats = false }
 }
 

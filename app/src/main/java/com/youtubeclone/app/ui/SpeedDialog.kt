@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
@@ -30,6 +31,8 @@ fun SpeedDialog(onDismiss: () -> Unit) {
     val speed = PlayerController.speed
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.fillMaxWidth(0.94f),
         title = { Text("Playback speed") },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -41,7 +44,7 @@ fun SpeedDialog(onDismiss: () -> Unit) {
                     textAlign = TextAlign.Center,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { PlayerController.changeSpeed(snap(speed - 0.05f)) }) { Text("−", fontSize = 22.sp) }
+                    TextButton(onClick = { PlayerController.changeSpeed(snap(speed - 0.05f)) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp), modifier = Modifier.width(32.dp)) { Text("−", fontSize = 22.sp) }
                     Slider(
                         value = speed,
                         onValueChange = { PlayerController.changeSpeed(snap(it)) },
@@ -52,7 +55,7 @@ fun SpeedDialog(onDismiss: () -> Unit) {
                             activeTrackColor = YtRed,
                         ),
                     )
-                    TextButton(onClick = { PlayerController.changeSpeed(snap(speed + 0.05f)) }) { Text("+", fontSize = 22.sp) }
+                    TextButton(onClick = { PlayerController.changeSpeed(snap(speed + 0.05f)) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp), modifier = Modifier.width(32.dp)) { Text("+", fontSize = 22.sp) }
                 }
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
