@@ -126,6 +126,7 @@ fun AppRoot() {
 
             if (!splash && com.youtubeclone.app.update.UpdateChecker.available && !PlayerController.expanded) {
                 UpdateBanner(Modifier.align(Alignment.TopCenter))
+                FocusAlert()
             }
 
             if (splash) {

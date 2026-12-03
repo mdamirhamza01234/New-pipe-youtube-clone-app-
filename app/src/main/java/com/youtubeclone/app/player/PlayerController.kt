@@ -86,6 +86,38 @@ object PlayerController {
     var durationMs by mutableStateOf(0L)
         private set
 
+    /** Padhai ke bahar ka video 15 min chal gaya to laal alert. */
+    var focusAlert by mutableStateOf(false)
+        private set
+    private var offTopicMs = 0L
+    private var nextAlertMs = com.youtubeclone.app.data.FocusGuard.ALERT_EVERY_MS
+    private var offTopicFor: String? = null
+
+    fun dismissFocusAlert() {
+        focusAlert = false
+        nextAlertMs += com.youtubeclone.app.data.FocusGuard.ALERT_EVERY_MS
+    }
+
+    private fun trackFocus() {
+        val i = info ?: return
+        if (offTopicFor != i.url) {
+            offTopicFor = i.url
+            offTopicMs = 0L
+            nextAlertMs = com.youtubeclone.app.data.FocusGuard.ALERT_EVERY_MS
+            focusAlert = false
+        }
+        if (!exo.isPlaying) return
+        val ok = try {
+            com.youtubeclone.app.data.FocusGuard.relevant(i.name, i.uploaderName, i.category, i.tags.joinToString(" "))
+        } catch (e: Throwable) { true }
+        if (ok) return
+        offTopicMs += 500
+        if (offTopicMs >= nextAlertMs && !focusAlert) {
+            focusAlert = true
+            exo.pause()
+        }
+    }
+
     /** Chuna hua audio track id (null = original/default). */
     var audioTrack by mutableStateOf<String?>(null)
         private set
@@ -136,6 +168,7 @@ object PlayerController {
                 delay(500)
                 positionMs = exo.currentPosition.coerceAtLeast(0)
                 durationMs = exo.duration.coerceAtLeast(0)
+                trackFocus()
             }
         }
     }
