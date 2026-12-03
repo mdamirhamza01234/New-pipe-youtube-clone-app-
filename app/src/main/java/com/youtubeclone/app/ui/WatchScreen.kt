@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -192,57 +193,10 @@ fun WatchScreen(nav: Nav) {
                             setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
                                 controllerVisible = v == android.view.View.VISIBLE
                             })
-                            // YouTube jaisa laal seekbar
-                            findViewById<androidx.media3.ui.DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)?.apply {
-                                setPlayedColor(0xFF00C853.toInt())
-                                setScrubberColor(0xFF00C853.toInt())
-                                setBufferedColor(0x88FFFFFF.toInt())
-                                setUnplayedColor(0x44FFFFFF.toInt())
-                                // Seekbar ko time + fullscreen row ke NEECHE, video ke bilkul
-                                // neeche edge par rakho (native layout ise upar rakhta hai).
-                                // translationY ki jagah margin badalte hain, kyunki Media3 ka
-                                // show/hide animation translationY ko reset kar deta hai.
-                                val d = resources.displayMetrics.density
-                                var tries = 0 // margin se jagah na badle to infinite loop na bane
-                                var lastW = 0
-                                var lastH = 0
-                                // Layout listener pehli baar kabhi chhoot jata tha (controller abhi
-                                // dikha nahi hota), isliye har draw se pehle check karte hain.
-                                viewTreeObserver.addOnPreDrawListener {
-                                    val v = this
-                                    val parent = v.parent as? android.view.View
-                                    val lp = v.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-                                    var ok = true
-                                    if (parent != null && (parent.width != lastW || parent.height != lastH)) {
-                                        // Size badli (expand / fullscreen / rotate): phir se sahi karo
-                                        lastW = parent.width
-                                        lastH = parent.height
-                                        tries = 0
-                                    }
-                                    if (parent != null && lp != null && parent.height > 0 && v.height > 0) {
-                                        val delta = (parent.height - 8 * d) - (v.top + v.height / 2f)
-                                        if (kotlin.math.abs(delta) > 1.5f) {
-                                            if (tries < 12) {
-                                                tries++
-                                                // Seekbar kabhi screen se bahar na jaye
-                                                lp.bottomMargin = (lp.bottomMargin - delta).toInt()
-                                                    .coerceIn((-30 * d).toInt(), (60 * d).toInt())
-                                                v.layoutParams = lp
-                                                ok = false // is frame ko skip karo, naye layout ke baad draw hoga
-                                            }
-                                        } else tries = 0
-                                        // Kahin bahar nikal gaya ho to default par wapas
-                                        val cy = v.top + v.height / 2f
-                                        if (cy > parent.height || cy < 0f) {
-                                            lp.bottomMargin = (4 * d).toInt()
-                                            v.layoutParams = lp
-                                            tries = 0
-                                            ok = false
-                                        }
-                                    }
-                                    ok
-                                }
-                            }
+                            // Native seekbar hata di (position kabhi gayab hoti thi); apna Compose
+                            // seekbar neeche banaya hai jo hamesha sahi jagah rehta hai.
+                            findViewById<android.view.View>(androidx.media3.ui.R.id.exo_progress)?.visibility =
+                                android.view.View.GONE
 
                             // Native time/settings/fullscreen wali poori row (exo_bottom_bar)
                             // poori tarah hata di — isme ek scrim/background bhi tha jo
@@ -356,7 +310,7 @@ fun WatchScreen(nav: Nav) {
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
-                            .padding(bottom = 6.dp),
+                            .padding(bottom = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -376,6 +330,56 @@ fun WatchScreen(nav: Nav) {
                                 tint = Color.White,
                             )
                         }
+                    }
+                }
+
+                // Apna seekbar (hara): time row ke bilkul neeche, video ke bottom edge par
+                if (!inPip && info != null && controllerVisible && PlayerController.durationMs > 0) {
+                    var dragF by remember { mutableStateOf<Float?>(null) }
+                    var barW by remember { mutableStateOf(1f) }
+                    val dur = PlayerController.durationMs
+                    val frac = dragF ?: (PlayerController.positionMs.toFloat() / dur).coerceIn(0f, 1f)
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(20.dp)
+                            .onSizeChanged { barW = it.width.toFloat().coerceAtLeast(1f) }
+                            .pointerInput(dur) {
+                                androidx.compose.foundation.gestures.detectTapGestures { o ->
+                                    PlayerController.exo.seekTo((o.x / barW).coerceIn(0f, 1f).times(dur).toLong())
+                                }
+                            }
+                            .pointerInput(dur) {
+                                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                                    onDragStart = { o -> dragF = (o.x / barW).coerceIn(0f, 1f) },
+                                    onDragEnd = {
+                                        dragF?.let { PlayerController.exo.seekTo((it * dur).toLong()) }
+                                        dragF = null
+                                    },
+                                    onDragCancel = { dragF = null },
+                                ) { change, amount ->
+                                    change.consume()
+                                    dragF = ((dragF ?: 0f) + amount / barW).coerceIn(0f, 1f)
+                                }
+                            },
+                    ) {
+                        Box(
+                            Modifier.align(Alignment.BottomStart).padding(bottom = 7.dp).fillMaxWidth().height(3.dp)
+                                .background(Color.White.copy(alpha = 0.3f)),
+                        )
+                        Box(
+                            Modifier.align(Alignment.BottomStart).padding(bottom = 7.dp).fillMaxWidth(frac).height(3.dp)
+                                .background(Color(0xFF00C853)),
+                        )
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(bottom = 2.dp)
+                                .offset(x = with(androidx.compose.ui.platform.LocalDensity.current) { (barW * frac).toDp() } - 6.dp)
+                                .size(12.dp)
+                                .background(Color(0xFF00C853), androidx.compose.foundation.shape.CircleShape),
+                        )
                     }
                 }
 
