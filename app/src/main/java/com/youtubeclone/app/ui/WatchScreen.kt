@@ -204,6 +204,8 @@ fun WatchScreen(nav: Nav) {
                                 // show/hide animation translationY ko reset kar deta hai.
                                 val d = resources.displayMetrics.density
                                 var tries = 0 // margin se jagah na badle to infinite loop na bane
+                                var lastW = 0
+                                var lastH = 0
                                 // Layout listener pehli baar kabhi chhoot jata tha (controller abhi
                                 // dikha nahi hota), isliye har draw se pehle check karte hain.
                                 viewTreeObserver.addOnPreDrawListener {
@@ -211,16 +213,32 @@ fun WatchScreen(nav: Nav) {
                                     val parent = v.parent as? android.view.View
                                     val lp = v.layoutParams as? android.view.ViewGroup.MarginLayoutParams
                                     var ok = true
+                                    if (parent != null && (parent.width != lastW || parent.height != lastH)) {
+                                        // Size badli (expand / fullscreen / rotate): phir se sahi karo
+                                        lastW = parent.width
+                                        lastH = parent.height
+                                        tries = 0
+                                    }
                                     if (parent != null && lp != null && parent.height > 0 && v.height > 0) {
                                         val delta = (parent.height - 8 * d) - (v.top + v.height / 2f)
                                         if (kotlin.math.abs(delta) > 1.5f) {
                                             if (tries < 12) {
                                                 tries++
+                                                // Seekbar kabhi screen se bahar na jaye
                                                 lp.bottomMargin = (lp.bottomMargin - delta).toInt()
+                                                    .coerceIn((-30 * d).toInt(), (60 * d).toInt())
                                                 v.layoutParams = lp
                                                 ok = false // is frame ko skip karo, naye layout ke baad draw hoga
                                             }
                                         } else tries = 0
+                                        // Kahin bahar nikal gaya ho to default par wapas
+                                        val cy = v.top + v.height / 2f
+                                        if (cy > parent.height || cy < 0f) {
+                                            lp.bottomMargin = (4 * d).toInt()
+                                            v.layoutParams = lp
+                                            tries = 0
+                                            ok = false
+                                        }
                                     }
                                     ok
                                 }
