@@ -90,6 +90,13 @@ object ShortsState {
         "NEET biology shorts", "NEET motivation shorts", "NEET study tips shorts",
         "NEET important questions shorts", "NEET revision shorts", "NCERT biology shorts",
         "NEET PYQ shorts", "NEET topper shorts",
+        "NEET news today", "NEET 2027 latest update", "NTA NEET notice", "MBBS admission counselling news",
+        "medical shorts", "medical science facts", "human body facts shorts", "anatomy shorts",
+        "bimari ke lakshan", "disease symptoms and treatment", "health tips doctor", "diabetes blood pressure health tips",
+        "medical research news", "new medical discovery", "cancer research breakthrough", "new medicine drug approved",
+        "medical equipment technology", "surgical robot", "MRI CT scan how it works", "medical devices innovation",
+        "AI in healthcare", "AI news today", "artificial intelligence new tools", "AI medical diagnosis",
+        "ChatGPT Gemini Claude new update", "AI for students study",
     ).shuffled()
     private var qIdx = 0
     private var query: String? = null
