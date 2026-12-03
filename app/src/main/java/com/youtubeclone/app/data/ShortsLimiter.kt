@@ -9,10 +9,10 @@ import java.time.LocalDate
 
 enum class ShortsBlock { DAILY, SESSION }
 
-/** Shorts ki limits: din mein 2 ghante, aur ek baar mein lagataar 3 minute. */
+/** Shorts ki limits: din mein 2 ghante, aur ek baar mein lagataar 30 minute. */
 object ShortsLimiter {
     const val DAILY_LIMIT_MS = 2L * 60 * 60 * 1000
-    const val SESSION_LIMIT_MS = 3L * 60 * 1000
+    const val SESSION_LIMIT_MS = 30L * 60 * 1000
 
     /** Itni der Shorts se door rahe to naya session shuru maana jaata hai. */
     private const val AWAY_RESET_MS = 5L * 60 * 1000
@@ -74,7 +74,7 @@ object ShortsLimiter {
         if (++ticks % 5 == 0) save()
     }
 
-    /** 3 minute ke break ke baad "Phir se dekho" dabane par. */
+    /** 30 minute ke break ke baad "Phir se dekho" dabane par. */
     fun newSession() {
         sessionMs = 0L
     }

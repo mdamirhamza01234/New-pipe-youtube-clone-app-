@@ -322,7 +322,7 @@ private fun LimitOverlay(block: ShortsBlock, onContinue: () -> Unit) {
             if (block == ShortsBlock.DAILY)
                 "Aaj aapne $usedMin minute Shorts dekhe (limit 2 ghante). Kal phir milte hain!"
             else
-                "Lagataar 3 minute Shorts ho gaye, isliye ruk gaye. Aaj ab tak $usedMin minute dekhe (limit 120 minute).",
+                "Lagataar 30 minute Shorts ho gaye, isliye ruk gaye. Aaj ab tak $usedMin minute dekhe (limit 120 minute).",
             color = Color(0xFFAAAAAA),
             fontSize = 14.sp,
             textAlign = TextAlign.Center,

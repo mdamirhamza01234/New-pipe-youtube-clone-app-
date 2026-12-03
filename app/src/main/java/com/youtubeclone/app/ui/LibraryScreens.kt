@@ -335,7 +335,7 @@ fun SettingsScreen(nav: Nav) {
                     Store.updateAutoplay(it)
                 }
                 Text(
-                    "Shorts aaj: ${ShortsLimiter.todayMs / 60_000} / 120 minute · ek baar mein max 3 minute",
+                    "Shorts aaj: ${ShortsLimiter.todayMs / 60_000} / 120 minute · ek baar mein max 30 minute",
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     fontSize = 12.sp,
                     color = cs.onSurfaceVariant,
