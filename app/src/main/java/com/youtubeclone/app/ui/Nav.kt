@@ -17,6 +17,7 @@ sealed interface Screen {
     data class Channel(val url: String) : Screen
     data class VideoList(val kind: ListKind) : Screen
     data object Downloads : Screen
+    data object Settings : Screen
     data class Playlist(val name: String) : Screen
 }
 

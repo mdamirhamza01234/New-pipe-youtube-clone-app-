@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Icon
@@ -146,6 +147,10 @@ fun LibraryScreen(nav: Nav) {
                         color = cs.onSurfaceVariant,
                     )
                 }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { nav.push(Screen.Settings) }) {
+                    Icon(Icons.Outlined.Settings, "Settings")
+                }
             }
         }
         item {
@@ -179,37 +184,6 @@ fun LibraryScreen(nav: Nav) {
             }
         }
 
-        item {
-            Column(Modifier.padding(top = 12.dp)) {
-                Text("Settings", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                SettingRow("Background play", "Screen band ya app minimize hone par bhi audio chale", Store.backgroundPlay) {
-                    Store.updateBackgroundPlay(it)
-                }
-                SettingRow("Picture-in-picture", "Home dabane par chhoti video window", Store.pip) {
-                    Store.updatePip(it)
-                }
-                SettingRow("SponsorBlock", "Video ke andar ke sponsor / intro / outro hisse apne aap skip", Store.sponsorBlock) {
-                    Store.updateSponsorBlock(it)
-                }
-                SettingRow("Autoplay", "Video khatam hone par agla video apne aap chale", Store.autoplay) {
-                    Store.updateAutoplay(it)
-                }
-                Text(
-                    "Shorts aaj: ${ShortsLimiter.todayMs / 60_000} / 120 minute · ek baar mein max 3 minute",
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    fontSize = 12.sp,
-                    color = cs.onSurfaceVariant,
-                )
-            }
-        }
-        item {
-            Text(
-                "YouTube Clone · NewPipeExtractor (GPLv3) se bana.\nYeh YouTube ka official app nahi hai.",
-                Modifier.padding(16.dp),
-                fontSize = 12.sp,
-                color = cs.onSurfaceVariant,
-            )
-        }
     }
 }
 
@@ -333,6 +307,49 @@ fun PlaylistScreen(name: String, nav: Nav) {
                     )
                 }
             }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ Settings
+
+@Composable
+fun SettingsScreen(nav: Nav) {
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize()) {
+        SubTopBar("Settings", onBack = { nav.pop() })
+        LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            Column(Modifier.padding(top = 12.dp)) {
+                Text("Settings", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                SettingRow("Background play", "Screen band ya app minimize hone par bhi audio chale", Store.backgroundPlay) {
+                    Store.updateBackgroundPlay(it)
+                }
+                SettingRow("Picture-in-picture", "Home dabane par chhoti video window", Store.pip) {
+                    Store.updatePip(it)
+                }
+                SettingRow("SponsorBlock", "Video ke andar ke sponsor / intro / outro hisse apne aap skip", Store.sponsorBlock) {
+                    Store.updateSponsorBlock(it)
+                }
+                SettingRow("Autoplay", "Video khatam hone par agla video apne aap chale", Store.autoplay) {
+                    Store.updateAutoplay(it)
+                }
+                Text(
+                    "Shorts aaj: ${ShortsLimiter.todayMs / 60_000} / 120 minute · ek baar mein max 3 minute",
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    fontSize = 12.sp,
+                    color = cs.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            Text(
+                "YouTube Clone · NewPipeExtractor (GPLv3) se bana.\nYeh YouTube ka official app nahi hai.",
+                Modifier.padding(16.dp),
+                fontSize = 12.sp,
+                color = cs.onSurfaceVariant,
+            )
+        }
         }
     }
 }

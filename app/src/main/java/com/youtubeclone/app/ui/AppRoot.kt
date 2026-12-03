@@ -114,6 +114,7 @@ fun AppRoot() {
                         is Screen.Channel -> ChannelScreen(top.url, nav)
                         is Screen.VideoList -> VideoListScreen(top.kind, nav)
                         is Screen.Downloads -> DownloadsScreen(nav)
+                        is Screen.Settings -> SettingsScreen(nav)
                         is Screen.Playlist -> PlaylistScreen(top.name, nav)
                     }
                 }
