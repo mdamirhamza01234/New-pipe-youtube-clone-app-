@@ -106,7 +106,7 @@ object ShortsState {
         try {
             var added = 0
             var guard = 0
-            while (added < 8 && guard < 10) {
+            while (added < 12 && guard < 10) {
                 guard++
                 val r = withContext(Dispatchers.IO) {
                     val p = next
@@ -127,7 +127,7 @@ object ShortsState {
                         // Asli YouTube Shorts ka duration badge nahi hota, isliye extractor
                         // duration = -1 (unknown) deta hai. shortFormContent flag ko bhi
                         // accept karo, sirf duration <=61s par bharosa mat karo.
-                        (v.shortFormContent || v.url.contains("/shorts/") || v.duration in 1L..180L) &&
+                        (v.shortFormContent || v.url.contains("/shorts/") || v.duration in 1L..1800L) &&
                             items.none { it.url == v.url }
                     }
                 items.addAll(fresh)
@@ -225,6 +225,11 @@ fun ShortsScreen() {
                     }
                 }
                 if (page >= items.size - 4) ShortsState.loadMore()
+            }
+
+            // Agle shorts kam bache to turant aur mangao (swipe rukna nahi chahiye)
+            LaunchedEffect(items.size, page) {
+                if (items.size - page <= 4) ShortsState.loadMore()
             }
 
             LaunchedEffect(exo) {
