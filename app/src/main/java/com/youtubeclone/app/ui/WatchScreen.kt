@@ -8,6 +8,8 @@ import android.media.AudioManager
 import android.view.GestureDetector
 import android.view.MotionEvent
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -346,12 +348,12 @@ fun WatchScreen(nav: Nav) {
                             .height(20.dp)
                             .onSizeChanged { barW = it.width.toFloat().coerceAtLeast(1f) }
                             .pointerInput(dur) {
-                                androidx.compose.foundation.gestures.detectTapGestures { o ->
+                                detectTapGestures { o ->
                                     PlayerController.exo.seekTo((o.x / barW).coerceIn(0f, 1f).times(dur).toLong())
                                 }
                             }
                             .pointerInput(dur) {
-                                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                                detectHorizontalDragGestures(
                                     onDragStart = { o -> dragF = (o.x / barW).coerceIn(0f, 1f) },
                                     onDragEnd = {
                                         dragF?.let { PlayerController.exo.seekTo((it * dur).toLong()) }
