@@ -19,7 +19,9 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material.icons.outlined.Share
@@ -29,6 +31,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -101,6 +105,9 @@ object ShortsState {
     private var qIdx = 0
     private var query: String? = null
     private var next: Page? = null
+
+    /** Shorts playback speed (slider se) */
+    var speed by mutableStateOf(1f)
 
     var loading by mutableStateOf(false)
         private set
@@ -218,6 +225,7 @@ fun ShortsScreen() {
                     val info = withContext(Dispatchers.IO) { Cache.stream(v.url) }
                     exo.setMediaSource(Playback.source(info, null))
                     exo.prepare()
+                    exo.setPlaybackSpeed(ShortsState.speed)
                     val ok = ShortsLimiter.blocked == null
                     exo.playWhenReady = ok
                     playing = ok
@@ -339,6 +347,8 @@ private fun ShortPage(
     val ctx = LocalContext.current
     val liked = Store.liked.any { it.url == v.url }
     val saved = Store.watchLater.any { it.url == v.url }
+    var showSave by remember { mutableStateOf(false) }
+    val inPl = Store.inAnyPlaylist(v.url)
     val subscribed = Store.isSubscribed(v.uploaderUrl)
 
     Box(Modifier.fillMaxSize()) {
@@ -401,7 +411,7 @@ private fun ShortPage(
         )
 
         Column(
-            Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 84.dp, bottom = 22.dp),
+            Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 84.dp, bottom = 64.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(null, v.uploader, 32.dp)
@@ -435,14 +445,39 @@ private fun ShortPage(
         }
 
         Column(
-            Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 40.dp),
+            Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 70.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ShortAction(if (liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, "Like", liked) { Store.toggleLike(v) }
             Spacer(Modifier.height(14.dp))
             ShortAction(Icons.Outlined.Share, "Share", false) { shareUrl(ctx, v.url) }
             Spacer(Modifier.height(14.dp))
-            ShortAction(if (saved) Icons.Filled.WatchLater else Icons.Outlined.WatchLater, "Save", saved) { Store.toggleWatchLater(v) }
+            ShortAction(if (saved) Icons.Filled.WatchLater else Icons.Outlined.WatchLater, "Watch later", saved) { Store.toggleWatchLater(v) }
+            Spacer(Modifier.height(14.dp))
+            ShortAction(if (inPl) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, "Playlist", inPl) { showSave = true }
+        }
+        if (showSave) SaveToPlaylistDialog(v) { showSave = false }
+
+        if (active) {
+            // Video speed slider (0.25x - 2x)
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Speed", color = Color.White, fontSize = 12.sp)
+                Slider(
+                    value = ShortsState.speed,
+                    onValueChange = { ShortsState.speed = (Math.round(it * 20) / 20f); exo.setPlaybackSpeed(ShortsState.speed) },
+                    valueRange = 0.25f..2f,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color(0xFF00C853),
+                        activeTrackColor = Color(0xFF00C853),
+                        inactiveTrackColor = Color(0x55FFFFFF),
+                    ),
+                )
+                Text("${"%.2f".format(ShortsState.speed).trimEnd('0').trimEnd('.')}x", color = Color.White, fontSize = 12.sp)
+            }
         }
 
         if (active) {
