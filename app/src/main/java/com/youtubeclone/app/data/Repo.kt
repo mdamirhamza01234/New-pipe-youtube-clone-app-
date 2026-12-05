@@ -137,8 +137,17 @@ object Repo {
 
     fun stream(url: String): StreamInfo = StreamInfo.getInfo(url)
 
+    /** Padhai/medical video ho to related mein sirf usse jude video; baaki video par pehle jaisa. */
+    fun keepRelated(info: StreamInfo, v: VideoItem): Boolean {
+        val ctx = try {
+            FocusGuard.relevant(info.name, info.uploaderName, info.category, info.tags.joinToString(" "))
+        } catch (e: Throwable) { false }
+        return !ctx || (v.uploaderUrl.isNotBlank() && v.uploaderUrl == info.uploaderUrl) || FocusGuard.relevant(v.title, v.uploader)
+    }
+
     fun related(info: StreamInfo): List<VideoItem> =
-        info.relatedItems.filterIsInstance<StreamInfoItem>().map { it.toVideo() }.filter { it.duration >= 0 }
+        info.relatedItems.filterIsInstance<StreamInfoItem>().map { it.toVideo() }
+            .filter { it.duration >= 0 && keepRelated(info, it) }
 
     fun comments(videoUrl: String): List<CommentItem> =
         CommentsInfo.getInfo(videoUrl).relatedItems.map {

@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -236,7 +239,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSections(
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                 items(lists.take(10)) { x ->
                     Column(Modifier.width(200.dp).clickable { nav.push(Screen.WebPlaylist(x.url, x.name)) }) {
-                        Thumb(x.thumb, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)))
+                        PlaylistThumb(x, Modifier.fillMaxWidth())
                         Text(x.name, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                         if (x.count >= 0) Text("${x.count} videos", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -245,6 +248,26 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSections(
         }
     }
     if (anyLoading) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+}
+
+/** Playlist jaisa thumbnail: upar stack patti + neeche-right "playlist, N videos" badge. */
+@Composable
+private fun PlaylistThumb(x: PlaylistEntry, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Column(modifier) {
+        Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)).background(cs.onSurface.copy(alpha = 0.2f)))
+        Box(Modifier.padding(horizontal = 9.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)).background(cs.onSurface.copy(alpha = 0.4f)))
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))) {
+            Thumb(x.thumb, Modifier.fillMaxSize())
+            Row(
+                Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null, Modifier.size(18.dp), tint = Color.White)
+                if (x.count >= 0) Text("${x.count}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 3.dp))
+            }
+        }
+    }
 }
 
 @Composable
@@ -281,11 +304,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.tabBody(t: TabRef, st
                     Modifier.fillMaxWidth().clickable { nav.push(Screen.WebPlaylist(it0.url, it0.name)) }.padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    Thumb(it0.thumb, Modifier.width(168.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)))
+                    PlaylistThumb(it0, Modifier.width(168.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(it0.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        if (it0.count >= 0) Text("${it0.count} videos", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Playlist", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (it0.count >= 0) Text("${it0.count} videos · Poori playlist dekho", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

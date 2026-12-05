@@ -485,7 +485,20 @@ private fun Details(info: StreamInfo, nav: Nav, modifier: Modifier) {
     var comments by remember(info) { mutableStateOf<List<CommentItem>?>(null) }
 
     val me = remember(info) { info.toVideoItem() }
-    val related = remember(info) { Repo.related(info) }
+    var related by remember(info) { mutableStateOf(Repo.related(info)) }
+    // Related kam bache (kyunki bekaar video hata diye) to usi topic ki search se bharo
+    LaunchedEffect(info) {
+        if (related.size < 12) {
+            val q = info.name.split("|", "-", "–", "•").first().trim().split(" ").take(7).joinToString(" ")
+            val more = withContext(Dispatchers.IO) {
+                try {
+                    Repo.search(q).items.filterIsInstance<Entry.Video>().map { it.v }
+                        .filter { it.url != info.url && it.duration > 60 && Repo.keepRelated(info, it) }
+                } catch (e: Throwable) { emptyList() }
+            }
+            related = (related + more).distinctBy { it.url }
+        }
+    }
 
     // Related chips: All / More from this story / From <channel>
     var relTab by remember(info) { mutableStateOf(0) }
