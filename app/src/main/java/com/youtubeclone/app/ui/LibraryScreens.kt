@@ -18,6 +18,19 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.Surface
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.outlined.WatchLater
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
@@ -134,82 +147,161 @@ fun SubscriptionsScreen(nav: Nav) {
 @Composable
 fun LibraryScreen(nav: Nav) {
     val cs = MaterialTheme.colorScheme
+    var filter by remember { mutableIntStateOf(0) } // 0 = sab, 1 = Downloaded, 2 = Playlists
+    var sortAz by remember { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
+
+    class Row2(val title: String, val sub: String, val thumb: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val onClick: () -> Unit, val onDelete: (() -> Unit)? = null)
+
+    val rows = buildList {
+        if (filter != 2) {
+            add(Row2("Downloads", "${DownloadCenter.items.size} downloads", "", Icons.Outlined.Download) { nav.push(Screen.Downloads) })
+        }
+        if (filter == 0) {
+            add(Row2("Liked videos", "Private · ${Store.liked.size} videos", Store.liked.firstOrNull()?.thumb ?: "", Icons.Outlined.ThumbUp) { nav.push(Screen.VideoList(ListKind.LIKED)) })
+            add(Row2("Watch later", "Private · ${Store.watchLater.size} videos", Store.watchLater.firstOrNull()?.thumb ?: "", Icons.Outlined.WatchLater) { nav.push(Screen.VideoList(ListKind.WATCH_LATER)) })
+        }
+        if (filter != 1) {
+            Store.playlists.toList().forEach { pl ->
+                add(Row2(pl.name, "Playlist · ${pl.videos.size} videos", pl.videos.firstOrNull()?.thumb ?: "", Icons.Outlined.VideoLibrary,
+                    { nav.push(Screen.Playlist(pl.name)) }, { Store.deletePlaylist(pl) }))
+            }
+        }
+    }.let { if (sortAz) it.sortedBy { r -> r.title.lowercase() } else it }
+
     LazyColumn(Modifier.fillMaxSize()) {
+        // Upar: profile chip + search + settings
         item {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(null, "You", 64.dp)
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text("You", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "${Store.subs.size} subscriptions",
-                        fontSize = 13.sp,
-                        color = cs.onSurfaceVariant,
-                    )
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = RoundedCornerShape(50), color = Color.Transparent, border = androidx.compose.foundation.BorderStroke(1.dp, cs.outline)) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(null, "You", 24.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("You · ${Store.subs.size} subs", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = { nav.push(Screen.Settings) }) {
-                    Icon(Icons.Outlined.Settings, "Settings")
-                }
+                IconButton(onClick = { nav.push(Screen.Search) }) { Icon(Icons.Outlined.Search, "Search") }
+                IconButton(onClick = { nav.push(Screen.Settings) }) { Icon(Icons.Outlined.Settings, "Settings") }
             }
         }
-        item {
-            Row(
-                Modifier.fillMaxWidth().clickable { nav.push(Screen.Downloads) }.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.Download, null)
-                Spacer(Modifier.width(16.dp))
-                Text("Downloads", Modifier.weight(1f), fontSize = 15.sp)
-                Text("${DownloadCenter.items.size}", color = cs.onSurfaceVariant, fontSize = 13.sp)
-            }
-        }
-        item { Section("History", Store.history) { nav.push(Screen.VideoList(ListKind.HISTORY)) } }
-        item { Section("Watch later", Store.watchLater) { nav.push(Screen.VideoList(ListKind.WATCH_LATER)) } }
-        item { Section("Liked videos", Store.liked) { nav.push(Screen.VideoList(ListKind.LIKED)) } }
-        if (Store.playlists.isNotEmpty()) {
+
+        // History (badi cards)
+        if (Store.history.isNotEmpty()) {
             item {
-                Text("Playlists", Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            }
-            items(Store.playlists.toList()) { pl ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { nav.push(Screen.Playlist(pl.name)) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().clickable { nav.push(Screen.VideoList(ListKind.HISTORY)) }
+                        .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.VideoLibrary, null)
-                    Spacer(Modifier.width(16.dp))
-                    Text(pl.name, Modifier.weight(1f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${pl.videos.size}", color = cs.onSurfaceVariant, fontSize = 13.sp)
+                    Text("History", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.padding(start = 4.dp))
+                }
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(Store.history.take(15)) { v -> HistoryCard(v) }
                 }
             }
         }
 
+        // Library heading + chips
+        item {
+            Text("Library", Modifier.padding(start = 16.dp, top = 28.dp, bottom = 12.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    Box {
+                        Surface(onClick = { sortMenu = true }, shape = RoundedCornerShape(10.dp), color = cs.surfaceVariant) {
+                            Row(Modifier.padding(start = 16.dp, end = 10.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (sortAz) "A-Z" else "Recent", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                Icon(Icons.Filled.KeyboardArrowDown, null)
+                            }
+                        }
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                            DropdownMenuItem(text = { Text("Recent") }, onClick = { sortAz = false; sortMenu = false })
+                            DropdownMenuItem(text = { Text("A-Z") }, onClick = { sortAz = true; sortMenu = false })
+                        }
+                    }
+                }
+                item { LibChip("Downloaded", filter == 1) { filter = if (filter == 1) 0 else 1 } }
+                item { LibChip("Playlists", filter == 2) { filter = if (filter == 2) 0 else 2 } }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
+        items(rows) { r ->
+            var menu by remember { mutableStateOf(false) }
+            Row(
+                Modifier.fillMaxWidth().clickable { r.onClick() }.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                StackedThumb(r.thumb, r.icon, Modifier.width(168.dp))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f).padding(top = 2.dp)) {
+                    Text(r.title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(r.sub, fontSize = 14.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                }
+                if (r.onDelete != null) {
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, "Menu") }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("Playlist delete karo") }, onClick = { menu = false; r.onDelete.invoke() })
+                        }
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 }
 
 @Composable
-private fun Section(title: String, list: List<VideoItem>, onAll: () -> Unit) {
-    if (list.isEmpty()) return
-    Column(Modifier.padding(bottom = 8.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            TextButton(onClick = onAll) { Text("View all") }
+private fun LibChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) cs.onBackground else cs.surfaceVariant,
+        contentColor = if (selected) cs.background else cs.onBackground,
+    ) {
+        Text(text, Modifier.padding(horizontal = 16.dp, vertical = 9.dp), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/** YouTube jaisa thumbnail: upar halki "stack" patti ke saath. */
+@Composable
+private fun StackedThumb(url: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Column(modifier) {
+        Box(
+            Modifier.padding(horizontal = 10.dp).fillMaxWidth().height(5.dp)
+                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)).background(cs.onSurface.copy(alpha = 0.25f)),
+        )
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))) {
+            Thumb(url, Modifier.fillMaxSize())
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xB3000000)).padding(4.dp),
+            ) { Icon(icon, null, Modifier.size(20.dp), tint = Color.White) }
         }
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(list.take(15)) { v ->
-                Column(Modifier.width(160.dp).clickable { PlayerController.open(v.url) }) {
-                    Thumb(v.thumb, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)))
-                    Spacer(Modifier.height(4.dp))
-                    Text(v.title, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
-                    Text(
-                        v.uploader,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    }
+}
+
+@Composable
+private fun HistoryCard(v: VideoItem) {
+    val cs = MaterialTheme.colorScheme
+    var menu by remember { mutableStateOf(false) }
+    Column(Modifier.width(270.dp).clickable { PlayerController.open(v.url) }) {
+        StackedThumb(v.thumb, Icons.Outlined.PlayArrow, Modifier.fillMaxWidth())
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(v.title, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 21.sp)
+                Text(v.uploader, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+            }
+            Box {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.MoreHoriz, "Menu") }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("History se hatao") }, onClick = { menu = false; Store.removeFromHistory(v) })
+                    DropdownMenuItem(
+                        text = { Text(if (Store.isWatchLater(v.url)) "Watch later se hatao" else "Watch later mein jodo") },
+                        onClick = { menu = false; Store.toggleWatchLater(v) },
                     )
                 }
             }
