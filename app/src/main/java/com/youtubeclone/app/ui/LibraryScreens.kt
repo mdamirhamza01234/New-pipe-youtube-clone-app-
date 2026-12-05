@@ -1,5 +1,6 @@
 package com.youtubeclone.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -155,11 +156,11 @@ fun LibraryScreen(nav: Nav) {
 
     val rows = buildList {
         if (filter != 2) {
-            add(Row2("Downloads", "${DownloadCenter.items.size} downloads", "", Icons.Outlined.Download) { nav.push(Screen.Downloads) })
+            add(Row2("Downloads", "${DownloadCenter.items.size} downloads", "", Icons.Outlined.Download, onClick = { nav.push(Screen.Downloads) }))
         }
         if (filter == 0) {
-            add(Row2("Liked videos", "Private · ${Store.liked.size} videos", Store.liked.firstOrNull()?.thumb ?: "", Icons.Outlined.ThumbUp) { nav.push(Screen.VideoList(ListKind.LIKED)) })
-            add(Row2("Watch later", "Private · ${Store.watchLater.size} videos", Store.watchLater.firstOrNull()?.thumb ?: "", Icons.Outlined.WatchLater) { nav.push(Screen.VideoList(ListKind.WATCH_LATER)) })
+            add(Row2("Liked videos", "Private · ${Store.liked.size} videos", Store.liked.firstOrNull()?.thumb ?: "", Icons.Outlined.ThumbUp, onClick = { nav.push(Screen.VideoList(ListKind.LIKED)) }))
+            add(Row2("Watch later", "Private · ${Store.watchLater.size} videos", Store.watchLater.firstOrNull()?.thumb ?: "", Icons.Outlined.WatchLater, onClick = { nav.push(Screen.VideoList(ListKind.WATCH_LATER)) }))
         }
         if (filter != 1) {
             Store.playlists.toList().forEach { pl ->
