@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.youtubeclone.app.data.ChannelItem
+import com.youtubeclone.app.data.Store
 import com.youtubeclone.app.data.Entry
 import com.youtubeclone.app.data.Repo
 import com.youtubeclone.app.player.PlayerController
@@ -213,27 +214,34 @@ fun SearchScreen(nav: Nav) {
 
 @Composable
 fun ChannelRow(c: ChannelItem, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Avatar(c.avatar, c.name, 64.dp)
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(c.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub = formatSubs(c.subs)
-            if (sub.isNotEmpty()) {
-                Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(Modifier.clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(c.avatar, c.name, 84.dp)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(c.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val sub = formatSubs(c.subs)
+                if (sub.isNotEmpty()) Text(sub, fontSize = 14.sp, color = cs.onSurfaceVariant)
             }
-            if (c.desc.isNotBlank()) {
-                Text(
-                    c.desc,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        }
+        if (c.desc.isNotBlank()) {
+            Text(c.desc, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+        }
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+            val subscribed = Store.isSubscribed(c.url)
+            androidx.compose.material3.Surface(
+                onClick = { Store.toggleSub(c) },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                color = if (subscribed) cs.surfaceVariant else cs.onBackground,
+                contentColor = if (subscribed) cs.onBackground else cs.background,
+            ) { Text(if (subscribed) "Subscribed" else "Subscribe", Modifier.padding(horizontal = 20.dp, vertical = 10.dp), fontWeight = FontWeight.Medium) }
+            androidx.compose.material3.Surface(
+                onClick = onClick,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                color = androidx.compose.ui.graphics.Color.Transparent,
+                border = androidx.compose.foundation.BorderStroke(1.dp, cs.outline),
+            ) { Text("View channel", Modifier.padding(horizontal = 20.dp, vertical = 10.dp), fontWeight = FontWeight.Medium) }
         }
     }
 }

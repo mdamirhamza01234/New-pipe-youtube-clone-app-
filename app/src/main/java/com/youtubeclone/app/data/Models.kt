@@ -85,3 +85,10 @@ sealed interface Entry {
 class Paged(val items: List<Entry>, val next: Page?)
 
 class ChannelData(val channel: ChannelItem, val banner: String, val videos: List<VideoItem>)
+
+class TabRef(val label: String, val filter: String, val handler: org.schabi.newpipe.extractor.linkhandler.ListLinkHandler)
+class ChannelPage(val channel: ChannelItem, val banner: String, val verified: Boolean, val tabs: List<TabRef>)
+class PlaylistEntry(val name: String, val url: String, val thumb: String, val count: Long, val uploader: String)
+
+/** Tab ke items: VideoItem ya PlaylistEntry. */
+class TabItems(val items: List<Any>, val next: Page?)

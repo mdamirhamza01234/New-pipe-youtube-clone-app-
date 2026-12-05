@@ -19,6 +19,7 @@ sealed interface Screen {
     data object Downloads : Screen
     data object Settings : Screen
     data class Playlist(val name: String) : Screen
+    data class WebPlaylist(val url: String, val name: String) : Screen
 }
 
 class Nav {

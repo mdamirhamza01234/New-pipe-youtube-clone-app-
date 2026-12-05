@@ -12,6 +12,9 @@ import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 import org.schabi.newpipe.extractor.comments.CommentsInfo
 import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.stream.Description
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
@@ -172,6 +175,58 @@ object Repo {
             videos = videos,
         )
     }
+
+    // ---------- Channel (YouTube jaise tabs) ----------
+
+    private fun tabLabel(f: String): String? = when (f) {
+        ChannelTabs.VIDEOS -> "Videos"
+        ChannelTabs.SHORTS -> "Shorts"
+        ChannelTabs.LIVESTREAMS -> "Live"
+        ChannelTabs.PLAYLISTS -> "Playlists"
+        ChannelTabs.ALBUMS -> "Podcasts / Albums"
+        ChannelTabs.TRACKS -> "Tracks"
+        ChannelTabs.CHANNELS -> "Channels"
+        else -> null
+    }
+
+    fun channelPage(url: String): ChannelPage {
+        val info = ChannelInfo.getInfo(yt, url)
+        val order = listOf("Videos", "Shorts", "Live", "Playlists")
+        val tabs = info.tabs.mapNotNull { t ->
+            val f = t.contentFilters.firstOrNull() ?: return@mapNotNull null
+            tabLabel(f)?.let { TabRef(it, f, t) }
+        }.sortedBy { order.indexOf(it.label).let { i -> if (i < 0) 99 else i } }
+        return ChannelPage(
+            channel = ChannelItem(info.url, info.name, info.avatars.bestUrl(), info.subscriberCount, info.description ?: ""),
+            banner = info.banners.bestUrl(),
+            verified = info.isVerified,
+            tabs = tabs,
+        )
+    }
+
+    private fun tabItems(items: List<InfoItem>, next: Page?) = TabItems(
+        items.mapNotNull {
+            when (it) {
+                is StreamInfoItem -> it.toVideo()
+                is PlaylistInfoItem -> PlaylistEntry(it.name, it.url, it.thumbnails.bestUrl(), it.streamCount, it.uploaderName ?: "")
+                else -> null
+            }
+        },
+        next,
+    )
+
+    fun channelTab(t: TabRef): TabItems {
+        val i = ChannelTabInfo.getInfo(yt, t.handler)
+        return tabItems(i.relatedItems, i.nextPage)
+    }
+
+    fun channelTabMore(t: TabRef, p: Page): TabItems {
+        val i = ChannelTabInfo.getMoreItems(yt, t.handler, p)
+        return tabItems(i.items, i.nextPage)
+    }
+
+    fun webPlaylist(url: String): List<VideoItem> =
+        PlaylistInfo.getInfo(yt, url).relatedItems.filterIsInstance<StreamInfoItem>().map { it.toVideo() }
 }
 
 /** Sabse badi image ka URL (thumbnail / avatar ke liye). */
