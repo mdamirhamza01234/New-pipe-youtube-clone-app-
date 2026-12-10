@@ -127,8 +127,10 @@ fun AppRoot() {
 
             if (!splash && com.youtubeclone.app.update.UpdateChecker.available && !PlayerController.expanded) {
                 UpdateBanner(Modifier.align(Alignment.TopCenter))
-                FocusAlert()
             }
+
+            // Laal alert / block message: hamesha dikhe (pehle galti se update-banner ke andar tha)
+            FocusAlert()
 
             if (splash) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0F0F0F)), contentAlignment = Alignment.Center) {
