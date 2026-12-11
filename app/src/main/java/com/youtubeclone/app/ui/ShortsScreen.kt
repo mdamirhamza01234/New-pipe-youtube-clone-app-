@@ -19,6 +19,7 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -162,7 +163,7 @@ object ShortsState {
 fun ShortsScreen(fixed: List<VideoItem>? = null, startIndex: Int = 0, onBack: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val items: List<VideoItem> = fixed ?: ShortsState.items
-    fun more() { if (fixed == null) ShortsState.loadMore() }
+    suspend fun more() { if (fixed == null) ShortsState.loadMore() }
     val scope = rememberCoroutineScope()
 
     // Shorts ka apna player (main player se alag)
@@ -278,7 +279,7 @@ fun ShortsScreen(fixed: List<VideoItem>? = null, startIndex: Int = 0, onBack: ((
 
         if (onBack != null) {
             androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp, start = 4.dp)) {
-                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
+                androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
             }
         } else {
             Text(
