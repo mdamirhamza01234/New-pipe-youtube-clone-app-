@@ -159,9 +159,10 @@ object ShortsState {
 }
 
 @Composable
-fun ShortsScreen() {
+fun ShortsScreen(fixed: List<VideoItem>? = null, startIndex: Int = 0, onBack: (() -> Unit)? = null) {
     val ctx = LocalContext.current
-    val items = ShortsState.items
+    val items: List<VideoItem> = fixed ?: ShortsState.items
+    fun more() { if (fixed == null) ShortsState.loadMore() }
     val scope = rememberCoroutineScope()
 
     // Shorts ka apna player (main player se alag)
@@ -202,7 +203,7 @@ fun ShortsScreen() {
         }
     }
 
-    LaunchedEffect(Unit) { if (items.isEmpty()) ShortsState.loadMore() }
+    LaunchedEffect(Unit) { if (items.isEmpty()) more() }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (items.isEmpty()) {
@@ -212,7 +213,7 @@ fun ShortsScreen() {
                 ErrorView(ShortsState.error ?: "Shorts nahi mile") { scope.launch { ShortsState.loadMore() } }
             }
         } else {
-            val pager = rememberPagerState { items.size }
+            val pager = rememberPagerState(initialPage = startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))) { items.size }
             val page = pager.settledPage
             var failed by remember { mutableStateOf<String?>(null) }
             var progress by remember { mutableFloatStateOf(0f) }
@@ -239,12 +240,12 @@ fun ShortsScreen() {
                         launch(Dispatchers.IO) { runCatching { Cache.stream(n.url) } }
                     }
                 }
-                if (page >= items.size - 4) ShortsState.loadMore()
+                if (page >= items.size - 4) more()
             }
 
             // Agle shorts kam bache to turant aur mangao (swipe rukna nahi chahiye)
             LaunchedEffect(items.size, page) {
-                if (items.size - page <= 4) ShortsState.loadMore()
+                if (items.size - page <= 4) more()
             }
 
             LaunchedEffect(exo) {
@@ -275,13 +276,19 @@ fun ShortsScreen() {
             }
         }
 
-        Text(
-            "Shorts",
-            Modifier.align(Alignment.TopStart).padding(16.dp),
-            color = Color.White,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-        )
+        if (onBack != null) {
+            androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp, start = 4.dp)) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
+            }
+        } else {
+            Text(
+                "Shorts",
+                Modifier.align(Alignment.TopStart).padding(16.dp),
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
 
         // Limit poori ho gayi: Shorts band
         ShortsLimiter.blocked?.let { b ->

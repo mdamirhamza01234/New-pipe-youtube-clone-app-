@@ -1,5 +1,6 @@
 package com.youtubeclone.app.ui
 
+import com.youtubeclone.app.data.VideoItem
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -19,6 +20,7 @@ sealed interface Screen {
     data object Downloads : Screen
     data object Settings : Screen
     data class Playlist(val name: String) : Screen
+    data class ChannelShorts(val videos: List<VideoItem>, val index: Int) : Screen
     data class WebPlaylist(val url: String, val name: String) : Screen
 }
 

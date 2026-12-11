@@ -97,6 +97,12 @@ object Store {
         savePlaylists()
     }
 
+    /** Bahar ki playlist ke video apni playlist mein jodo (duplicate nahi). */
+    fun addPlaylistVideos(p: Playlist, vids: List<VideoItem>) {
+        vids.forEach { v -> if (p.videos.none { it.url == v.url }) p.videos.add(v) }
+        savePlaylists()
+    }
+
     private fun savePlaylists() {
         val arr = JSONArray()
         playlists.forEach { pl ->

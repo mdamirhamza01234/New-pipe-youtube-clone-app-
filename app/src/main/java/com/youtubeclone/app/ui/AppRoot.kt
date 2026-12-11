@@ -115,6 +115,7 @@ fun AppRoot() {
                         is Screen.VideoList -> VideoListScreen(top.kind, nav)
                         is Screen.Downloads -> DownloadsScreen(nav)
                         is Screen.Settings -> SettingsScreen(nav)
+                        is Screen.ChannelShorts -> ShortsScreen(fixed = top.videos, startIndex = top.index, onBack = { nav.pop() })
                         is Screen.WebPlaylist -> WebPlaylistScreen(top.url, top.name, nav)
                         is Screen.Playlist -> PlaylistScreen(top.name, nav)
                     }

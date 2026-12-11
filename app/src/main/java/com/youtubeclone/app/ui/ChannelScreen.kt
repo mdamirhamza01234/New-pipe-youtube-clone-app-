@@ -1,6 +1,9 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.youtubeclone.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,6 +55,7 @@ import com.youtubeclone.app.data.VideoItem
 import com.youtubeclone.app.player.PlayerController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.Page
 
@@ -116,6 +120,8 @@ private fun ChannelContent(d: ChannelPage, nav: Nav) {
     val c = d.channel
     var expanded by remember { mutableStateOf(false) }
     var sel by remember { mutableIntStateOf(0) } // 0 = Home
+    var savePl by remember { mutableStateOf<PlaylistEntry?>(null) }
+    savePl?.let { SaveWebPlaylistDialog(it) { savePl = null } }
     val labels = listOf("Home") + d.tabs.map { it.label }
     val states = remember(d) { d.tabs.associateWith { TabState() } }
 
@@ -183,10 +189,10 @@ private fun ChannelContent(d: ChannelPage, nav: Nav) {
         }
 
         if (sel == 0) {
-            homeSections(d, states, nav) { sel = it }
+            homeSections(d, states, nav, { savePl = it }) { sel = it }
         } else {
             val t = d.tabs[sel - 1]
-            tabBody(t, states.getValue(t), nav)
+            tabBody(t, states.getValue(t), nav) { savePl = it }
         }
     }
 }
@@ -195,6 +201,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSections(
     d: ChannelPage,
     states: Map<TabRef, TabState>,
     nav: Nav,
+    onHold: (PlaylistEntry) -> Unit,
     goTab: (Int) -> Unit,
 ) {
     fun st(label: String) = d.tabs.firstOrNull { it.label == label }?.let { it to states.getValue(it) }
@@ -225,7 +232,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSections(
             SectionTitle("Shorts") { goTab(d.tabs.indexOf(sh.first) + 1) }
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                 items(vids.take(10)) { x ->
-                    Column(Modifier.width(130.dp).clickable { PlayerController.open(x.url) }) {
+                    Column(Modifier.width(130.dp).clickable { nav.push(Screen.ChannelShorts(vids, vids.indexOf(x))) }) {
                         Thumb(x.thumb, Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(10.dp)))
                         Text(x.title, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     }
@@ -238,7 +245,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSections(
             SectionTitle("Playlists") { goTab(d.tabs.indexOf(pl.first) + 1) }
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                 items(lists.take(10)) { x ->
-                    Column(Modifier.width(200.dp).clickable { nav.push(Screen.WebPlaylist(x.url, x.name)) }) {
+                    Column(Modifier.width(200.dp).combinedClickable(onClick = { nav.push(Screen.WebPlaylist(x.url, x.name)) }, onLongClick = { onHold(x) })) {
                         PlaylistThumb(x, Modifier.fillMaxWidth())
                         Text(x.name, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                         if (x.count >= 0) Text("${x.count} videos", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -280,14 +287,14 @@ private fun SectionTitle(text: String, onClick: () -> Unit) {
     )
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.tabBody(t: TabRef, st: TabState, nav: Nav) {
+private fun androidx.compose.foundation.lazy.LazyListScope.tabBody(t: TabRef, st: TabState, nav: Nav, onHold: (PlaylistEntry) -> Unit) {
     val isShorts = t.label == "Shorts"
     if (isShorts) {
         val vids = st.items.filterIsInstance<VideoItem>()
         items(vids.chunked(3)) { row ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
                 row.forEach { x ->
-                    Column(Modifier.weight(1f).padding(bottom = 8.dp).clickable { PlayerController.open(x.url) }) {
+                    Column(Modifier.weight(1f).padding(bottom = 8.dp).clickable { nav.push(Screen.ChannelShorts(vids, vids.indexOf(x))) }) {
                         Thumb(x.thumb, Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(10.dp)))
                         Text(x.title, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp, start = 2.dp))
                         if (x.views >= 0) Text(formatViews(x.views), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
@@ -301,7 +308,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.tabBody(t: TabRef, st
             when (it0) {
                 is VideoItem -> VideoRow(it0, onClick = { PlayerController.open(it0.url) })
                 is PlaylistEntry -> Row(
-                    Modifier.fillMaxWidth().clickable { nav.push(Screen.WebPlaylist(it0.url, it0.name)) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().combinedClickable(onClick = { nav.push(Screen.WebPlaylist(it0.url, it0.name)) }, onLongClick = { onHold(it0) }).padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
                     PlaylistThumb(it0, Modifier.width(168.dp))
@@ -309,7 +316,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.tabBody(t: TabRef, st
                     Column(Modifier.weight(1f)) {
                         Text(it0.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Text("Playlist", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (it0.count >= 0) Text("${it0.count} videos · Poori playlist dekho", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (it0.count >= 0) Text("${it0.count} videos · Dabake rakho = meri playlist mein save", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -347,4 +354,51 @@ fun WebPlaylistScreen(url: String, name: String, nav: Nav) {
             }
         }
     }
+}
+
+/** Channel ki playlist ko apni playlist mein save karo: pehle naam pucho. */
+@Composable
+private fun SaveWebPlaylistDialog(x: PlaylistEntry, onDismiss: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var name by remember { mutableStateOf(x.name) }
+    var busy by remember { mutableStateOf(false) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Meri playlist mein save karo") },
+        text = {
+            Column {
+                Text("Playlist ka naam likho:", fontSize = 14.sp)
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, enabled = !busy)
+                if (busy) {
+                    Spacer(Modifier.height(10.dp))
+                    Text("Videos la raha hun...", fontSize = 13.sp)
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                enabled = !busy && name.isNotBlank(),
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            val vids = withContext(Dispatchers.IO) { Repo.webPlaylist(x.url) }
+                            val pl = Store.createPlaylist(name)
+                            if (pl != null) Store.addPlaylistVideos(pl, vids)
+                            android.widget.Toast.makeText(ctx, "${vids.size} video \"${name.trim()}\" mein save ho gaye", android.widget.Toast.LENGTH_LONG).show()
+                            onDismiss()
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Throwable) {
+                            busy = false
+                            android.widget.Toast.makeText(ctx, "Save nahi hui, internet check karo", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
+                },
+            ) { Text("Save") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } },
+    )
 }
