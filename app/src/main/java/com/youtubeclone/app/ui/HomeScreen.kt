@@ -3,6 +3,11 @@
 package com.youtubeclone.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import com.youtubeclone.app.data.Store
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -116,6 +121,50 @@ fun HomeScreen(nav: Nav, listState: LazyListState) {
                 list == null && error == null -> LoadingView()
                 list == null -> ErrorView(error ?: "") { error = null; load(false) }
                 else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    val cont = if (sel == 0) Store.unfinished().take(12) else emptyList()
+                    if (cont.isNotEmpty()) {
+                        item {
+                            androidx.compose.material3.Text(
+                                "Dekhna jari rakho",
+                                Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp),
+                                fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            )
+                            LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                items(cont) { v ->
+                                    val pr = Store.progress[v.url]
+                                    androidx.compose.foundation.layout.Column(
+                                        Modifier.width(250.dp).clickable { PlayerController.open(v.url) },
+                                    ) {
+                                        androidx.compose.foundation.layout.Box(
+                                            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                                        ) {
+                                            Thumb(v.thumb, Modifier.fillMaxSize())
+                                            if (pr != null) {
+                                                androidx.compose.material3.LinearProgressIndicator(
+                                                    progress = { (pr.first.toFloat() / pr.second).coerceIn(0f, 1f) },
+                                                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp),
+                                                    color = androidx.compose.ui.graphics.Color(0xFF00C853),
+                                                    trackColor = androidx.compose.ui.graphics.Color(0x66FFFFFF),
+                                                )
+                                            }
+                                        }
+                                        androidx.compose.material3.Text(
+                                            v.title, Modifier.padding(top = 6.dp), maxLines = 2,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                            fontSize = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                        )
+                                        androidx.compose.material3.Text(
+                                            v.uploader, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                            fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                        }
+                    }
                     items(list) { v ->
                         VideoCard(
                             v,

@@ -193,9 +193,18 @@ object PlayerController {
                 positionMs = exo.currentPosition.coerceAtLeast(0)
                 durationMs = exo.duration.coerceAtLeast(0)
                 trackFocus()
+                // Har ~5 second mein dekhi hui jagah save (adhura video wapas wahin se chale)
+                if (++saveTick % 10 == 0) {
+                    val u = info?.url
+                    if (u != null && exo.playbackState == Player.STATE_READY && durationMs > 0) {
+                        Store.saveProgress(u, positionMs, durationMs)
+                    }
+                }
             }
         }
     }
+
+    private var saveTick = 0
 
     /** Video khatam hone par agla related video apne aap chalao. */
     private fun playNext() {
@@ -244,7 +253,7 @@ object PlayerController {
                 val i = withContext(Dispatchers.IO) { Cache.stream(rawUrl) }
                 info = i
                 Store.addHistory(i.toVideoItem())
-                play(i, null, 0L)
+                play(i, null, Store.resumeFor(i.url))
                 if (Store.sponsorBlock) {
                     val s = withContext(Dispatchers.IO) { Extras.sponsorSegments(i.id) }
                     if (my == generation) segments = s
