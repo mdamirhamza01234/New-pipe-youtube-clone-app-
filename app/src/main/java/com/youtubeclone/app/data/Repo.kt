@@ -245,7 +245,8 @@ fun List<Image>.bestUrl(): String = maxByOrNull { it.height }?.url ?: ""
 fun plain(d: Description?): String {
     if (d == null) return ""
     val c = d.content ?: return ""
-    return if (d.type == Description.HTML) {
+    val t = d.type.toString()
+    return if (t == "HTML" || t == "1") {
         HtmlCompat.fromHtml(c, HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trim()
     } else c
 }
