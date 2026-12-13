@@ -160,6 +160,7 @@ object PlayerController {
         exo.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 this@PlayerController.isPlaying = isPlaying
+                if (!isPlaying) saveNow()
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -167,6 +168,11 @@ object PlayerController {
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) {
+                    // Poora dekh liya: "adhura" list se hata do
+                    val u = info?.url
+                    if (u != null && exo.duration > 0) Store.saveProgress(u, exo.duration, exo.duration)
+                }
                 if (playbackState == Player.STATE_ENDED && !loop) playNext()
             }
         })
@@ -206,6 +212,14 @@ object PlayerController {
 
     private var saveTick = 0
 
+    /** Abhi ki jagah turant save (pause / video badalne par). */
+    private fun saveNow() {
+        val u = info?.url ?: return
+        if (exo.playbackState == Player.STATE_READY && exo.duration > 0) {
+            Store.saveProgress(u, exo.currentPosition.coerceAtLeast(0), exo.duration)
+        }
+    }
+
     /** Video khatam hone par agla related video apne aap chalao. */
     private fun playNext() {
         if (!Store.autoplay) return
@@ -233,6 +247,7 @@ object PlayerController {
             expanded = true
             return
         }
+        saveNow()
         if (pushCurrent) url?.let { stack.addLast(it); backCount = stack.size }
         job?.cancel()
         val my = ++generation
