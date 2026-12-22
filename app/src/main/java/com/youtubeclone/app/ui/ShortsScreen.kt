@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material.icons.outlined.Share
@@ -356,6 +357,9 @@ private fun ShortPage(
     val liked = Store.liked.any { it.url == v.url }
     val saved = Store.watchLater.any { it.url == v.url }
     var showSave by remember { mutableStateOf(false) }
+    val dlScope = rememberCoroutineScope()
+    var dlInfo by remember { mutableStateOf<org.schabi.newpipe.extractor.stream.StreamInfo?>(null) }
+    var dlBusy by remember { mutableStateOf(false) }
     val inPl = Store.inAnyPlaylist(v.url)
     val subscribed = Store.isSubscribed(v.uploaderUrl)
 
@@ -463,8 +467,26 @@ private fun ShortPage(
             ShortAction(if (saved) Icons.Filled.WatchLater else Icons.Outlined.WatchLater, "Watch later", saved) { Store.toggleWatchLater(v) }
             Spacer(Modifier.height(14.dp))
             ShortAction(if (inPl) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, "Playlist", inPl) { showSave = true }
+            Spacer(Modifier.height(14.dp))
+            ShortAction(Icons.Outlined.Download, if (dlBusy) "Wait..." else "Download", false) {
+                if (!dlBusy) {
+                    dlBusy = true
+                    dlScope.launch {
+                        try {
+                            dlInfo = withContext(Dispatchers.IO) { Cache.stream(v.url) }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Throwable) {
+                            android.widget.Toast.makeText(ctx, "Download options nahi mile: ${e.message ?: "internet check karo"}", android.widget.Toast.LENGTH_LONG).show()
+                        } finally {
+                            dlBusy = false
+                        }
+                    }
+                }
+            }
         }
         if (showSave) SaveToPlaylistDialog(v) { showSave = false }
+        dlInfo?.let { DownloadDialog(it) { dlInfo = null } }
 
         if (active) {
             // Video speed slider (0.25x - 2x)
