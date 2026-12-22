@@ -24,7 +24,19 @@ class ChunkedDataSource(private val upstream: DefaultHttpDataSource) : DataSourc
 
     override fun addTransferListener(transferListener: TransferListener) = upstream.addTransferListener(transferListener)
 
-    override fun open(dataSpec: DataSpec): Long {
+    /** YouTube URL ke `c=` (client) ke hisaab se wahi User-Agent bhejo, warna 403 (BAD_HTTP_STATUS) aata hai. */
+    private fun uaFor(uri: Uri): String? = when (uri.getQueryParameter("c")) {
+        "ANDROID" -> "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip"
+        "ANDROID_VR" -> "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12; en_US; Oculus Quest 3; Build/SQ3A.220605.009.A1; Cronet/132.0.6808.3)"
+        "IOS" -> "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
+        else -> null
+    }
+
+    override fun open(dataSpec0: DataSpec): Long {
+        val ua = uaFor(dataSpec0.uri)
+        val dataSpec = if (ua != null && (dataSpec0.uri.host ?: "").contains("googlevideo")) {
+            dataSpec0.buildUpon().setHttpRequestHeaders(dataSpec0.httpRequestHeaders + ("User-Agent" to ua)).build()
+        } else dataSpec0
         val uri = dataSpec.uri
         val clen = uri.getQueryParameter("clen")?.toLongOrNull()
         chunked = clen != null && (uri.host ?: "").contains("googlevideo")

@@ -164,6 +164,31 @@ object PlayerController {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // 403 / BAD_HTTP_STATUS: stream URL expire ya kharab. Nayi info lekar wahin se dobara chalao (2 baar tak).
+                val u = url
+                if (u != null && autoRetry < 2 && (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
+                        error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)) {
+                    autoRetry++
+                    val pos = exo.currentPosition.coerceAtLeast(0)
+                    val my = generation
+                    scope.launch {
+                        try {
+                            Cache.invalidate(u)
+                            val fresh = withContext(Dispatchers.IO) { Cache.stream(u) }
+                            if (my == generation) {
+                                info = fresh
+                                // 2nd koshish mein quality ghata do
+                                val q = if (autoRetry >= 2) Playback.qualities(fresh).lastOrNull { it >= 360 } ?: quality else quality
+                                play(fresh, q, pos)
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Throwable) {
+                            if (my == generation) this@PlayerController.error = "Playback error (${error.errorCodeName}). Dobara try karo ya quality badlo."
+                        }
+                    }
+                    return
+                }
                 this@PlayerController.error = "Playback error (${error.errorCodeName}). Dobara try karo ya quality badlo."
             }
 
@@ -211,6 +236,7 @@ object PlayerController {
     }
 
     private var saveTick = 0
+    private var autoRetry = 0
 
     /** Abhi ki jagah turant save (pause / video badalne par). */
     private fun saveNow() {
@@ -248,6 +274,7 @@ object PlayerController {
             return
         }
         saveNow()
+        autoRetry = 0
         if (pushCurrent) url?.let { stack.addLast(it); backCount = stack.size }
         job?.cancel()
         val my = ++generation

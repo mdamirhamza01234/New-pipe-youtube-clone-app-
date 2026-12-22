@@ -11,6 +11,9 @@ object Cache {
      * Stream URLs kuch ghante mein expire ho jaate hain, isliye sirf 20 minute cache.
      * Network call lock ke bahar hai, taaki prefetch (Shorts) dusre loads ko na roke.
      */
+    /** Expire / kharab URL ke baad nayi info lene ke liye purani hata do. */
+    fun invalidate(url: String) { synchronized(this) { streams.remove(url) } }
+
     fun stream(url: String): StreamInfo {
         val now = System.currentTimeMillis()
         synchronized(this) {
