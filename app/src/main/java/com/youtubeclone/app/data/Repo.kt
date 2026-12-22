@@ -135,7 +135,15 @@ object Repo {
 
     // ---------- Video ----------
 
-    fun stream(url: String): StreamInfo = StreamInfo.getInfo(url)
+    fun stream(url: String): StreamInfo = try {
+        StreamInfo.getInfo(url)
+    } catch (e: Throwable) {
+        // Bot check: IP family (IPv4 <-> IPv6) badal kar ek baar aur
+        if (com.youtubeclone.app.FamilyDns.isBotCheck(e)) {
+            com.youtubeclone.app.FamilyDns.switchFamily()
+            StreamInfo.getInfo(url)
+        } else throw e
+    }
 
     /** Padhai/medical video ho to related mein sirf usse jude video; baaki video par pehle jaisa. */
     fun keepRelated(info: StreamInfo, v: VideoItem): Boolean {

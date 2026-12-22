@@ -9,7 +9,6 @@ import android.os.Environment
 import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
@@ -56,11 +55,8 @@ object Playback {
     private fun defaultHeight(q: List<Int>): Int? = q.firstOrNull { it <= 720 } ?: q.lastOrNull()
 
     private fun dataSourceFactory(): androidx.media3.datasource.DataSource.Factory {
-        val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(UA)
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
+        // Extraction wale hi OkHttp client se (same IP family), warna video link 403 deta hai
+        val http = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(DownloaderImpl.instance.client)
         return androidx.media3.datasource.DataSource.Factory { ChunkedDataSource(http.createDataSource()) }
     }
 

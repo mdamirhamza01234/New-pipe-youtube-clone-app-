@@ -6,7 +6,7 @@ import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.DefaultHttpDataSource
+import com.youtubeclone.app.DownloaderImpl
 import androidx.media3.datasource.TransferListener
 
 /**
@@ -14,7 +14,7 @@ import androidx.media3.datasource.TransferListener
  * NewPipe ki tarah hum file ko chhote chunks (`&range=a-b`) mein maangte hain, jisse speed full rehti hai.
  * URL mein `clen` (poori file ki length) ho tabhi chunking hoti hai; baaki sab seedha chalta hai.
  */
-class ChunkedDataSource(private val upstream: DefaultHttpDataSource) : DataSource {
+class ChunkedDataSource(private val upstream: DataSource) : DataSource {
 
     private var base: DataSpec? = null
     private var chunked = false
@@ -34,9 +34,10 @@ class ChunkedDataSource(private val upstream: DefaultHttpDataSource) : DataSourc
 
     override fun open(dataSpec0: DataSpec): Long {
         val ua = uaFor(dataSpec0.uri)
-        val dataSpec = if (ua != null && (dataSpec0.uri.host ?: "").contains("googlevideo")) {
-            dataSpec0.buildUpon().setHttpRequestHeaders(dataSpec0.httpRequestHeaders + ("User-Agent" to ua)).build()
-        } else dataSpec0
+        // OkHttp DataSource mein UA hamesha yahin se jata hai (client ke hisaab se, warna default browser UA)
+        val dataSpec = dataSpec0.buildUpon()
+            .setHttpRequestHeaders(dataSpec0.httpRequestHeaders + ("User-Agent" to (ua ?: DownloaderImpl.USER_AGENT)))
+            .build()
         val uri = dataSpec.uri
         val clen = uri.getQueryParameter("clen")?.toLongOrNull()
         chunked = clen != null && (uri.host ?: "").contains("googlevideo")
